@@ -1,0 +1,50 @@
+.env
+.env.local
+.env.production
+*.log
+.DS_Store
+node_modules/
+apps_script/.clasp.json
+# Apps Script test/debug файл с хардкоженным amoCRM JWT — НЕ в git
+apps_script/тест.js
+# Локальные backup'ы Apps Script (создаются перед опасными правками)
+_apps-script-backup/
+
+# server backup directory — содержит prod .env и pg_dump'ы
+_server-backup/
+*.sql
+*.sql.gz
+# Исключение: файлы миграций — это source-код, должны быть в git
+!microservice/prisma/migrations/*.sql
+# Исключение: SQL cutover-скриптов — тоже source-код (их читает scripts/cutover-to-fra.sh)
+!scripts/cutover-sql/*.sql
+
+# OS
+Thumbs.db
+ehthumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# build artifacts
+dist/
+build/
+.next/
+.cache/
+
+# coverage
+coverage/
+.nyc_output/
+
+# Prisma generated
+.prisma/
+
+# крупные медиа (видео) — не в git
+microservice/media/**/*.mp4
+# Артефакты браузерных проверок (playwright MCP пишет их в корень репозитория)
+.playwright-mcp/
+# Скриншоты ручных проверок и экспорт стилей в корне репо — не в git (мусор, не source)
+/*.png
+/cellstyles.json

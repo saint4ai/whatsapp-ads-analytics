@@ -1,0 +1,40 @@
+{
+  "success": true,
+  "totalCount": 2,
+  "sold": 30000,
+  "remain": 16,
+  "itemList": [
+    {
+      "id": "00000000-0000-4000-8000-000000000301",
+      "creatorName": "Сотрудник 1",
+      "purchaseDate": { "year": 2026, "month": 10, "day": 20 },
+      "startDate": { "year": 2026, "month": 10, "day": 20 },
+      "endDate": { "year": 2026, "month": 11, "day": 20 },
+      "status": "ACTIVE",
+      "type": "QUANTITY",
+      "lessonQuantity": 8,
+      "remainingQuantity": 8,
+      "totalPrice": 15000,
+      "sold": 15000,
+      "remain": 8,
+      "groupList": [{ "id": "00000000-0000-4000-8000-0000000000a9", "name": "Группа 1", "owned": true }],
+      "student": { "id": "00000000-0000-4000-8000-0000000000a1", "name": "Ученик 1", "owned": true }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000302",
+      "creatorName": "Сотрудник 1",
+      "purchaseDate": { "year": 2026, "month": 10, "day": 21 },
+      "startDate": { "year": 2026, "month": 10, "day": 21 },
+      "endDate": { "year": 2026, "month": 11, "day": 21 },
+      "status": "ACTIVE",
+      "type": "QUANTITY",
+      "lessonQuantity": 8,
+      "remainingQuantity": 8,
+      "totalPrice": 15000,
+      "sold": 15000,
+      "remain": 8,
+      "groupList": [{ "id": "00000000-0000-4000-8000-0000000000a9", "name": "Группа 1", "owned": true }],
+      "student": { "id": "00000000-0000-4000-8000-0000000000a2", "name": "Ученик 2", "owned": true }
+    }
+  ]
+}

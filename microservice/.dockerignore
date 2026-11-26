@@ -1,0 +1,10 @@
+node_modules
+.env
+.env.*
+npm-debug.log
+.DS_Store
+prisma/migrations/.dev
+*.log
+coverage/
+.vscode/
+.idea/

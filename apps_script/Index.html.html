@@ -1,0 +1,1265 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ORBITA Ads Analytics</title>
+  <style>
+    :root {
+      --ink: #1d2523;
+      --muted: #64706c;
+      --line: #d8dfdc;
+      --panel: #ffffff;
+      --soft: #f4f7f5;
+      --accent: #137a5a;
+      --accent-2: #b63f4a;
+      --yellow: #f2c94c;
+      --row: #fbfcfb;
+      --shadow: 0 8px 26px rgba(28, 39, 35, .08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: #edf2ef;
+      font-family: Arial, sans-serif;
+    }
+
+    button, input, select { font: inherit; }
+    .app { min-height: 100vh; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 22px;
+      background: #101816;
+      color: #fff;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .logo {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border-radius: 8px;
+      background: #f2c94c;
+      color: #101816;
+      font-weight: 800;
+      flex: 0 0 auto;
+    }
+
+    h1 { margin: 0; font-size: 22px; line-height: 1.1; }
+
+    .sub {
+      margin-top: 4px;
+      color: #b9c6c1;
+      font-size: 13px;
+    }
+
+    .refresh {
+      border: 1px solid rgba(255,255,255,.22);
+      border-radius: 8px;
+      background: #21312d;
+      color: #fff;
+      padding: 10px 14px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .main { padding: 18px 22px 28px; }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(120px, 1fr));
+      gap: 10px;
+      align-items: end;
+      margin-bottom: 14px;
+      padding: 14px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .field { display: grid; gap: 6px; min-width: 0; }
+
+    label { color: var(--muted); font-size: 12px; font-weight: 700; }
+
+    input, select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      padding: 9px 10px;
+      min-height: 38px;
+    }
+
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .btn {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      padding: 9px 12px;
+      cursor: pointer;
+      min-height: 38px;
+    }
+
+    .btn.primary {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .columns-panel {
+      margin-bottom: 14px;
+      padding: 12px 14px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .columns-panel summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--ink);
+      font-size: 13px;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .columns-panel summary::before {
+      content: '▸';
+      transition: transform .15s;
+    }
+
+    .columns-panel[open] summary::before {
+      transform: rotate(90deg);
+    }
+
+    .columns-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 8px 14px;
+      margin-top: 12px;
+    }
+
+    .columns-grid label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .columns-grid input {
+      width: auto;
+      min-height: 0;
+      cursor: pointer;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stat {
+      padding: 13px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    .stat .name { color: var(--muted); font-size: 12px; font-weight: 700; }
+
+    .stat .value {
+      margin-top: 6px;
+      font-size: 22px;
+      font-weight: 800;
+      overflow-wrap: anywhere;
+    }
+
+    .table-shell {
+      overflow: auto;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    table {
+      width: 100%;
+      min-width: 1080px;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      border-bottom: 1px solid var(--line);
+      padding: 10px 9px;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    th:first-child, td:first-child {
+      text-align: left;
+      position: sticky;
+      left: 0;
+      background: inherit;
+      z-index: 1;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: #e8efeb;
+      color: #26302d;
+      font-size: 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    th:first-child { z-index: 3; }
+
+    tbody tr { background: #fff; }
+    tbody tr:hover { background: var(--row); }
+
+    .name-cell {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 360px;
+      max-width: 520px;
+    }
+
+    .toggle {
+      display: grid;
+      width: 24px;
+      height: 24px;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--ink);
+      cursor: pointer;
+      flex: 0 0 auto;
+    }
+
+    .indent-0 .title { font-weight: 800; }
+    .indent-1 .title { padding-left: 22px; font-weight: 700; }
+    .indent-2 .title { padding-left: 44px; }
+
+    .badge {
+      border-radius: 999px;
+      padding: 3px 8px;
+      background: #e6f2ec;
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .status-badge {
+      border-radius: 999px;
+      padding: 3px 8px;
+      background: #edf2ef;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    /* WhatsApp канал — зелёный бейдж рядом с Campaign/AdSet/Ad */
+    .wa-badge {
+      display: inline-flex; align-items: center;
+      gap: 3px;
+      border-radius: 999px;
+      padding: 3px 7px;
+      background: #25d366;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      cursor: help;
+    }
+    .wa-badge::before { content: '💬'; font-size: 11px; }
+
+    .status-active { background: #e6f2ec; color: var(--accent); }
+    .status-paused { background: #f7e7e9; color: var(--accent-2); }
+    .status-review { background: #fff5cc; color: #7c5b00; }
+
+    .muted { color: var(--muted); }
+
+    .empty, .loading {
+      padding: 24px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .positive { color: var(--accent); font-weight: 800; }
+    .danger { color: var(--accent-2); font-weight: 800; }
+    .health-banner { padding:10px 14px; margin:8px 16px 0; border-radius:8px; font-size:14px; line-height:1.5; }
+    .health-banner.danger { background:#fde7ea; color:#9b1c2b; border:1px solid #f5b8c1; font-weight:500; }
+    .health-banner code { background:rgba(0,0,0,0.06); padding:1px 6px; border-radius:4px; font-size:12px; }
+
+    .row-check {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      flex: 0 0 auto;
+    }
+
+    .row-check input {
+      width: 16px;
+      height: 16px;
+      min-height: 0;
+      cursor: pointer;
+    }
+
+    @media (max-width: 980px) {
+      .controls, .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .topbar { align-items: flex-start; flex-direction: column; }
+      .refresh { width: 100%; }
+    }
+
+    @media (max-width: 560px) {
+      .main, .topbar { padding-left: 12px; padding-right: 12px; }
+      .controls, .stats { grid-template-columns: 1fr; }
+      h1 { font-size: 19px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">IQ</div>
+        <div>
+          <h1>ORBITA Ads Analytics</h1>
+          <div class="sub" id="lastUpdate">Загрузка данных</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="refresh" id="refreshBtn" title="Перечитать данные из Sheet (без fetch)">Обновить данные</button>
+        <button class="refresh" id="hardRefreshBtn" title="Подтянуть свежие FB Insights + amoCRM + Evo, ~3 мин" style="background:var(--accent,#137a5a);color:#fff">Обновить и пересчитать</button>
+      </div>
+    </header>
+
+    <div id="healthBanners"></div>
+
+    <main class="main">
+      <section class="controls" aria-label="Фильтры">
+        <div class="field">
+          <label for="dateFrom">Дата с</label>
+          <select id="dateFrom"></select>
+        </div>
+        <div class="field">
+          <label for="dateTo">Дата по</label>
+          <select id="dateTo"></select>
+        </div>
+        <div class="field">
+          <label for="query">Поиск</label>
+          <input id="query" type="search" placeholder="Campaign, AdSet или Ad">
+        </div>
+        <div class="field">
+          <label for="minLeads">Мин. лидов AmoCRM</label>
+          <input id="minLeads" type="number" min="0" step="1" value="0">
+        </div>
+        <div class="field">
+          <label for="minSpend">Мин. затрат $</label>
+          <input id="minSpend" type="number" min="0" step="1" value="0">
+        </div>
+        <div class="field">
+          <label for="channelFilter">Канал</label>
+          <select id="channelFilter">
+            <option value="all">Все</option>
+            <option value="wa">Только WhatsApp</option>
+            <option value="site">Только сайт (без WA)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>&nbsp;</label>
+          <div class="actions">
+            <button class="btn primary" id="applyBtn">Применить</button>
+            <button class="btn" id="resetBtn">Сбросить</button>
+            <button class="btn" id="expandBtn">Раскрыть</button>
+            <button class="btn" id="collapseBtn">Свернуть</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="controls" aria-label="Быстрые периоды" style="padding-top:0;border-top:none">
+        <div class="field" style="flex:1">
+          <label>Быстрые периоды</label>
+          <div class="actions" id="datePresets">
+            <button class="btn" data-preset="today">Сегодня</button>
+            <button class="btn" data-preset="yesterday">Вчера</button>
+            <button class="btn" data-preset="7d">7 дней</button>
+            <button class="btn" data-preset="this_month">Текущий месяц</button>
+            <button class="btn" data-preset="last_month">Прошлый месяц</button>
+          </div>
+        </div>
+      </section>
+
+      <details class="columns-panel">
+        <summary>Видимость колонок</summary>
+        <div class="columns-grid" id="columnToggles"></div>
+      </details>
+
+      <section class="stats" aria-label="Итоги">
+        <div class="stat"><div class="name">Траты FB</div><div class="value" id="sSpend">$0</div></div>
+        <div class="stat"><div class="name">Показы</div><div class="value" id="sImpressions">0</div></div>
+        <div class="stat"><div class="name">Клики</div><div class="value" id="sClicks">0</div></div>
+        <div class="stat"><div class="name">Лиды FB</div><div class="value" id="sFbLeads">0</div></div>
+        <div class="stat"><div class="name">Лиды AmoCRM</div><div class="value" id="sAmoLeads">0</div></div>
+        <div class="stat"><div class="name">Квал лиды</div><div class="value" id="sQualified">0</div></div>
+        <div class="stat"><div class="name">Продажи</div><div class="value" id="sSales">0 KZT</div></div>
+        <div class="stat"><div class="name">Кол-во продаж</div><div class="value" id="sSalesCount">0</div></div>
+        <div class="stat"><div class="name">ROMI</div><div class="value" id="sRomi">0%</div></div>
+      </section>
+
+      <section class="table-shell">
+        <div class="loading" id="state">Загружаем таблицу</div>
+        <table id="table" hidden>
+          <thead>
+            <tr id="headerRow"></tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // Описание всех колонок таблицы. order — порядок отображения, default — видимая по умолчанию.
+    const COLUMNS = [
+      { key: 'name',        title: 'Campaign / AdSet / Ad', default: true,  always: true },
+      { key: 'spend',       title: 'Траты FB',              default: true  },
+      { key: 'impressions', title: 'Показы',                default: false },
+      { key: 'clicks',      title: 'Клики',                 default: false },
+      { key: 'cpm',         title: 'CPM',                   default: false },
+      { key: 'ctr',         title: 'CTR',                   default: false },
+      { key: 'fbLeads',     title: 'Лиды FB',               default: true  },
+      { key: 'amoLeads',    title: 'Лиды Amo',              default: true  },
+      { key: 'qualified',   title: 'Квал лиды',             default: true  },
+      { key: 'salesCount',  title: 'Кол-во продаж',         default: true  },
+      { key: 'salesKzt',    title: 'Продажи KZT',           default: true  },
+      { key: 'waConv',       title: 'WA-разговоры',          default: true  },
+      { key: 'waReplied',    title: 'WA-ответили',           default: false },
+      { key: 'waTtfr',       title: 'WA-TTFR сек',           default: false },
+      { key: 'waQualified',  title: 'WA-квал лиды',          default: true  },
+      { key: 'waSalesCount', title: 'WA-кол-во продаж',      default: true  },
+      { key: 'waSalesKzt',   title: 'WA-Продажи KZT',        default: true  },
+      { key: 'waReplyRate',  title: 'WA-ответ %',            default: false },
+      { key: 'cplWa',        title: 'CPL WA',                default: false },
+      { key: 'cpqlWa',       title: 'CPQL WA',               default: false },
+      { key: 'cacWa',        title: 'CAC WA',                default: false },
+      { key: 'romiWa',       title: 'ROMI WA',               default: false },
+      { key: 'cplFb',       title: 'CPL FB',                default: false },
+      { key: 'cplAmo',      title: 'CPL Amo',               default: true  },
+      { key: 'cpql',        title: 'CPQL',                  default: true  },
+      { key: 'cac',         title: 'CAC',                   default: true  },
+      { key: 'crQual',      title: 'CR в квал',             default: false },
+      { key: 'cv',          title: 'CV в продажу',          default: false },
+      { key: 'aov',         title: 'Средний чек',           default: false },
+      { key: 'romi',        title: 'ROMI',                  default: true  }
+    ];
+
+    const state = {
+      raw: null,
+      tree: [],
+      expanded: new Set(),
+      campaigns: [],
+      checkedCampaigns: new Set(),
+      appliedCampaigns: new Set(),
+      sortKey: 'spend',
+      sortDir: 'desc',
+      visibleColumns: new Set(COLUMNS.filter(c => c.default).map(c => c.key))
+    };
+
+    const els = {
+      state: document.getElementById('state'),
+      table: document.getElementById('table'),
+      tbody: document.getElementById('tbody'),
+      headerRow: document.getElementById('headerRow'),
+      columnToggles: document.getElementById('columnToggles'),
+      dateFrom: document.getElementById('dateFrom'),
+      dateTo: document.getElementById('dateTo'),
+      query: document.getElementById('query'),
+      minLeads: document.getElementById('minLeads'),
+      minSpend: document.getElementById('minSpend'),
+      lastUpdate: document.getElementById('lastUpdate')
+    };
+
+    document.getElementById('refreshBtn').addEventListener('click', loadData);
+    document.getElementById('hardRefreshBtn').addEventListener('click', hardRefresh);
+    document.getElementById('applyBtn').addEventListener('click', applyFilters);
+    document.getElementById('channelFilter').addEventListener('change', () => render());
+    document.getElementById('resetBtn').addEventListener('click', resetFilters);
+    document.getElementById('expandBtn').addEventListener('click', expandAll);
+    document.getElementById('collapseBtn').addEventListener('click', collapseAll);
+
+    // Date presets — быстрый выбор окна.
+    // Каждый кнопкой сразу вызывает applyFilters.
+    document.querySelectorAll('#datePresets [data-preset]').forEach(btn => {
+      btn.addEventListener('click', () => applyDatePreset(btn.dataset.preset));
+    });
+
+    setupColumnToggles();
+
+    els.tbody.addEventListener('click', event => {
+      const checkbox = event.target.closest('.campaign-row-check');
+      if (checkbox) {
+        if (checkbox.checked) state.checkedCampaigns.add(checkbox.value);
+        else state.checkedCampaigns.delete(checkbox.value);
+        return;
+      }
+
+      const button = event.target.closest('.toggle[data-id]');
+      if (!button) return;
+
+      const id = button.dataset.id;
+      if (state.expanded.has(id)) state.expanded.delete(id);
+      else state.expanded.add(id);
+      render();
+    });
+
+    function setupColumnToggles() {
+      const html = COLUMNS.filter(c => !c.always).map(c => `
+        <label>
+          <input type="checkbox" data-col="${c.key}" ${state.visibleColumns.has(c.key) ? 'checked' : ''}>
+          ${c.title}
+        </label>
+      `).join('');
+      els.columnToggles.innerHTML = html;
+      els.columnToggles.addEventListener('change', event => {
+        const cb = event.target.closest('input[data-col]');
+        if (!cb) return;
+        if (cb.checked) state.visibleColumns.add(cb.dataset.col);
+        else state.visibleColumns.delete(cb.dataset.col);
+        render();
+      });
+    }
+
+    // Распознаёт метрику по префиксу — устойчиво к смене суффиксов и валютных символов
+    function metricKeyOf(metric) {
+      const m = String(metric || '').trim();
+      if (m.startsWith('Траты FB')) return 'spend';
+      if (m.startsWith('Показы')) return 'impressions';
+      if (m.startsWith('Клики')) return 'clicks';
+      if (m === 'Лиды FB') return 'fbLeads';
+      if (m === 'Лиды AmoCRM') return 'amoLeads';
+      if (m === 'Квал лиды') return 'qualified';
+      if (m.startsWith('Кол-во продаж')) return 'salesCount';
+      // WhatsApp/CTWA метрики (микросервис) — проверяем РАНЬШЕ "Продажи*" чтобы не съело
+      if (m.startsWith('WA-разговоры')) return 'waConv';
+      if (m.startsWith('WA-ответили')) return 'waReplied';
+      if (m.startsWith('WA-TTFR')) return 'waTtfr';
+      if (m.startsWith('WA-квал')) return 'waQualified';
+      if (m.startsWith('WA-Кол-во продаж')) return 'waSalesCount';
+      if (m.startsWith('WA-Продажи')) return 'waSalesKzt';
+      if (m.startsWith('Продажи')) return 'salesKzt';
+      return null;
+    }
+
+    function loadData() {
+      showLoading('Загружаем таблицу');
+      google.script.run
+        .withSuccessHandler(data => {
+          if (!data || !data.ok) {
+            showError(data?.message || 'Не удалось получить данные');
+            return;
+          }
+          state.raw = data;
+          setupDates(data.dates);
+          setupCampaigns(data.rows);
+          setLastUpdate(data.lastUpdate || data.generatedAt);
+          renderHealthBanners(data);
+          render();
+        })
+        .withFailureHandler(error => showError(error.message || String(error)))
+        .getDashboardData();
+    }
+
+    /**
+     * Hard refresh — запускает runIncludeToday на бэкенде (включает сегодняшний день в окно),
+     * ждёт завершения, потом перечитывает Sheet. Дневной cron идёт без today (FB Insights имеет лаг
+     * 24-72ч), но ручной hard-refresh должен показывать «прямо сейчас» — т.е. сегодняшние WA-разговоры.
+     * Apps Script execution limit 6 мин — но fetch при time-budget guard укладывается в ~3 мин.
+     * Если упёрлось в continuation — backend вернёт {ok:true, continued:true}, юзер получит подсказку.
+     */
+    function hardRefresh() {
+      const btn = document.getElementById('hardRefreshBtn');
+      const refreshBtn = document.getElementById('refreshBtn');
+      btn.disabled = true; refreshBtn.disabled = true;
+      const origText = btn.textContent;
+      btn.textContent = '⏳ Тянем FB+amo+EVO… (~3 мин)';
+      showLoading('Запущен hard-refresh — подтягиваем свежие данные. Это занимает 2–4 минуты, не закрывайте вкладку.');
+
+      google.script.run
+        .withSuccessHandler(result => {
+          btn.disabled = false; refreshBtn.disabled = false;
+          btn.textContent = origText;
+          if (!result || !result.ok) {
+            const reason = result?.reason === 'already_running'
+              ? 'Уже идёт другой запуск (cron или другая вкладка). Попробуйте через минуту.'
+              : (result?.message || 'Не удалось запустить hard-refresh');
+            showError(reason);
+            return;
+          }
+          if (result.continued) {
+            showError('Запуск разделён на части (упёрлись в 6-мин лимит). Continuation-триггер поставлен на 1 минуту. Жмите «Обновить данные» через 5 минут — увидите свежие цифры.');
+            return;
+          }
+          // Успех — перечитываем Sheet
+          loadData();
+        })
+        .withFailureHandler(error => {
+          btn.disabled = false; refreshBtn.disabled = false;
+          btn.textContent = origText;
+          showError('Hard-refresh упал: ' + (error.message || String(error)));
+        })
+        .runIncludeToday();
+    }
+
+    /**
+     * Date presets: today / yesterday / 7d / this_month / last_month.
+     * Считаем нужный диапазон в ISO, потом ищем индексы в state.raw.dates.
+     * Если нужная дата за пределами окна Sheet (например «вчера», но Sheet только за 14 дней
+     * назад без сегодня) — clamp'ируем к ближайшим доступным.
+     */
+    function applyDatePreset(preset) {
+      const dates = state.raw?.dates;
+      if (!Array.isArray(dates) || !dates.length) return;
+      // ISO дат, доступных в Sheet
+      const isos = dates.map(d => d.iso);
+      const minIso = isos[0];
+      const maxIso = isos[isos.length - 1];
+
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const fmt = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+      const today = fmt(now);
+      const yest = fmt(new Date(now.getTime() - 86400000));
+      const dN = (n) => fmt(new Date(now.getTime() - n*86400000));
+
+      const firstOfMonth = (d) => fmt(new Date(d.getFullYear(), d.getMonth(), 1));
+      const lastDayPrevMonth = new Date(now.getFullYear(), now.getMonth(), 0); // предыдущий месяц, последний день
+      const firstDayPrevMonth = new Date(lastDayPrevMonth.getFullYear(), lastDayPrevMonth.getMonth(), 1);
+
+      let fromIso, toIso;
+      switch (preset) {
+        case 'today':       fromIso = today; toIso = today; break;
+        case 'yesterday':   fromIso = yest;  toIso = yest;  break;
+        case '7d':          fromIso = dN(6); toIso = today; break;
+        case 'this_month':  fromIso = firstOfMonth(now); toIso = today; break;
+        case 'last_month':  fromIso = fmt(firstDayPrevMonth); toIso = fmt(lastDayPrevMonth); break;
+        default: return;
+      }
+
+      // Clamp к доступному окну Sheet
+      if (fromIso < minIso) fromIso = minIso;
+      if (toIso > maxIso) toIso = maxIso;
+      if (fromIso > maxIso || toIso < minIso) {
+        showError(`Период "${preset}" вне окна Sheet (${minIso} … ${maxIso}). Запусти runFullRefresh или runIncludeToday чтобы расширить.`);
+        return;
+      }
+
+      // Find indexes
+      const fromIdx = isos.indexOf(fromIso);
+      let toIdx = isos.indexOf(toIso);
+      // Если точная дата отсутствует (например в Sheet есть not all consecutive дни) — берём ближайшую
+      const findClosest = (target) => {
+        let best = 0, bestDiff = Infinity;
+        for (let i = 0; i < isos.length; i++) {
+          const diff = Math.abs(new Date(isos[i]).getTime() - new Date(target).getTime());
+          if (diff < bestDiff) { bestDiff = diff; best = i; }
+        }
+        return best;
+      };
+      const fIdx = fromIdx >= 0 ? fromIdx : findClosest(fromIso);
+      const tIdx = toIdx >= 0 ? toIdx : findClosest(toIso);
+
+      els.dateFrom.value = String(fIdx);
+      els.dateTo.value = String(tIdx);
+      applyFilters();
+    }
+
+    function setupDates(dates) {
+      if (!dates.length) return;
+
+      els.dateFrom.innerHTML = '';
+      els.dateTo.innerHTML = '';
+
+      dates.forEach((date, index) => {
+        const fromOption = document.createElement('option');
+        fromOption.value = String(index);
+        fromOption.textContent = formatDateOption(date);
+        els.dateFrom.appendChild(fromOption);
+
+        const toOption = document.createElement('option');
+        toOption.value = String(index);
+        toOption.textContent = formatDateOption(date);
+        els.dateTo.appendChild(toOption);
+      });
+
+      els.dateFrom.value = '0';
+      els.dateTo.value = String(dates.length - 1);
+    }
+
+    function formatDateOption(date) {
+      const label = String(date?.label || '').trim();
+
+      const ruMatch = label.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})$/);
+      if (ruMatch) {
+        const day = ruMatch[1].padStart(2, '0');
+        const month = ruMatch[2].padStart(2, '0');
+        const year = ruMatch[3].length === 2 ? `20${ruMatch[3]}` : ruMatch[3];
+        return `${day}.${month}.${year}`;
+      }
+
+      const englishDateMatch = label.match(/^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+([A-Z][a-z]{2})\s+(\d{1,2})\s+(\d{4})/);
+      if (englishDateMatch) {
+        const monthMap = {
+          Jan: '01', Feb: '02', Mar: '03', Apr: '04', May: '05', Jun: '06',
+          Jul: '07', Aug: '08', Sep: '09', Oct: '10', Nov: '11', Dec: '12'
+        };
+        const month = monthMap[englishDateMatch[1]];
+        const day = englishDateMatch[2].padStart(2, '0');
+        const year = englishDateMatch[3];
+        if (month) return `${day}.${month}.${year}`;
+      }
+
+      if (date?.iso && /^\d{4}-\d{2}-\d{2}$/.test(date.iso)) {
+        const [year, month, day] = date.iso.split('-');
+        return `${day}.${month}.${year}`;
+      }
+
+      return label;
+    }
+
+    function setLastUpdate(value) {
+      if (!value) {
+        els.lastUpdate.textContent = 'Данные загружены';
+        return;
+      }
+      const date = new Date(value);
+      els.lastUpdate.textContent = Number.isNaN(date.getTime())
+        ? `Последнее обновление: ${value}`
+        : `Последнее обновление: ${date.toLocaleString('ru-RU')}`;
+    }
+
+    function resetFilters() {
+      if (state.raw?.dates?.length) setupDates(state.raw.dates);
+      els.query.value = '';
+      els.minLeads.value = 0;
+      els.minSpend.value = 0;
+      state.checkedCampaigns = new Set(state.campaigns);
+      state.appliedCampaigns = new Set(state.campaigns);
+      render();
+    }
+
+    function setupCampaigns(rows) {
+      state.campaigns = [...new Set(rows.map(row => row.campaign).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b, 'ru'));
+      state.checkedCampaigns = new Set(state.campaigns);
+      state.appliedCampaigns = new Set(state.campaigns);
+    }
+
+    function applyFilters() {
+      state.appliedCampaigns = new Set(state.checkedCampaigns);
+      render();
+    }
+
+    function expandAll() {
+      state.tree.forEach(collectExpandedIds);
+      render();
+    }
+
+    function collapseAll() {
+      state.expanded.clear();
+      render();
+    }
+
+    function collectExpandedIds(node) {
+      if (node.children.length) state.expanded.add(node.id);
+      node.children.forEach(collectExpandedIds);
+    }
+
+    function render() {
+      if (!state.raw) return;
+
+      renderHeader();
+
+      const dateIndexes = selectedDateIndexes();
+      const minLeads = Number(els.minLeads.value) || 0;
+      const minSpend = Number(els.minSpend.value) || 0;
+      const query = els.query.value.trim().toLowerCase();
+      const channelFilter = (document.getElementById('channelFilter')?.value) || 'all';
+
+      const tree = buildTree(state.raw.rows, dateIndexes);
+      const campaignFiltered = tree.filter(node => state.appliedCampaigns.has(node.name));
+      let filtered = filterTree(campaignFiltered, query, minLeads, minSpend);
+      // Канал-фильтр работает по полю channel, резолвенному из FB Graph creative.object_story_spec.
+      // Прунинг рекурсивный: оставляем ad'ы с нужным channel, parents выживают если есть выжившие children.
+      if (channelFilter !== 'all') {
+        filtered = filterByChannel(filtered, channelFilter);
+      }
+      sortNodes(filtered);
+      state.tree = filtered;
+
+      renderStats(filtered, channelFilter);
+      renderTable(flattenVisible(filtered));
+    }
+
+    function filterByChannel(nodes, want) {
+      const out = [];
+      for (const node of nodes) {
+        if (node.level === 'ad') {
+          if (node.channel === want) out.push(node);
+          continue;
+        }
+        const kids = filterByChannel(node.children, want);
+        if (!kids.length) continue;
+        // Пересчитываем метрики родителя из выживших children — иначе campaign-totals
+        // включают spend/sales site-ad'ов, которые мы только что отфильтровали.
+        const metrics = emptyMetrics();
+        for (const k of kids) {
+          for (const key of Object.keys(metrics)) {
+            metrics[key] += Number(k.metrics[key]) || 0;
+          }
+        }
+        const reagg = { ...node, children: kids, metrics };
+        decorate(reagg);
+        out.push(reagg);
+      }
+      return out;
+    }
+
+    // Site-канальные колонки скрываем когда юзер выбрал «Только WhatsApp» —
+    // они пустые/обманчивые в этом режиме (амосрм-метрики приходят из UTM-сайта).
+    const SITE_ONLY_COLS = new Set(['amoLeads', 'qualified', 'salesCount', 'salesKzt', 'cplAmo', 'cpql', 'cac', 'crQual', 'cv', 'aov', 'romi']);
+    // WA-derived колонки форс-показываем в WA-режиме даже если юзер их выключил в Видимости
+    const WA_FORCE_COLS = new Set(['waConv', 'waQualified', 'waSalesCount', 'waSalesKzt', 'cplWa', 'cpqlWa', 'cacWa', 'romiWa']);
+
+    function effectiveVisibleColumns() {
+      const channelFilter = (document.getElementById('channelFilter')?.value) || 'all';
+      if (channelFilter !== 'wa') return state.visibleColumns;
+      const out = new Set();
+      for (const c of COLUMNS) {
+        if (SITE_ONLY_COLS.has(c.key)) continue;
+        if (WA_FORCE_COLS.has(c.key) || state.visibleColumns.has(c.key)) out.add(c.key);
+      }
+      return out;
+    }
+
+    function renderHeader() {
+      const visible = effectiveVisibleColumns();
+      const html = COLUMNS
+        .filter(c => visible.has(c.key))
+        .map(c => `<th data-sort="${c.key}">${c.title}</th>`)
+        .join('');
+      els.headerRow.innerHTML = html;
+      els.headerRow.querySelectorAll('th[data-sort]').forEach(th => {
+        th.addEventListener('click', () => {
+          const key = th.dataset.sort;
+          if (state.sortKey === key) {
+            state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+          } else {
+            state.sortKey = key;
+            state.sortDir = key === 'name' ? 'asc' : 'desc';
+          }
+          render();
+        });
+      });
+    }
+
+    function selectedDateIndexes() {
+      const from = Math.min(Number(els.dateFrom.value) || 0, Number(els.dateTo.value) || 0);
+      const to = Math.max(Number(els.dateFrom.value) || 0, Number(els.dateTo.value) || 0);
+      const indexes = [];
+      for (let index = from; index <= to; index++) indexes.push(index);
+      return indexes;
+    }
+
+    function buildTree(rows, dateIndexes) {
+      const campaigns = new Map();
+
+      rows.forEach(row => {
+        const metricKey = metricKeyOf(row.metric);
+        if (!metricKey) return;
+
+        const value = sumIndexes(row.values, dateIndexes);
+        const campaign = getNode(campaigns, row.campaign, 'campaign', row.campaign);
+        if (row.campaignStatus) campaign.status = row.campaignStatus;
+        const adsets = campaign.childrenMap;
+        const adset = getNode(adsets, row.adset, 'adset', `${row.campaign}|||${row.adset}`);
+        if (row.adsetStatus) adset.status = row.adsetStatus;
+        const ads = adset.childrenMap;
+        const ad = getNode(ads, row.ad, 'ad', `${row.campaign}|||${row.adset}|||${row.ad}`);
+        if (row.adStatus) ad.status = row.adStatus;
+        // Channel определён на уровне ad'а (одно объявление = один destination).
+        // Перезаписываем только если новое значение определённое — не теряем 'wa'/'site' под 'unknown'.
+        if (row.channel && row.channel !== 'unknown') ad.channel = row.channel;
+        else if (!ad.channel) ad.channel = row.channel || 'unknown';
+
+        addMetric(campaign.metrics, metricKey, value);
+        addMetric(adset.metrics, metricKey, value);
+        addMetric(ad.metrics, metricKey, value);
+      });
+
+      return [...campaigns.values()].map(finalizeNode);
+    }
+
+    function getNode(map, name, level, id) {
+      const key = name || '(пусто)';
+      if (!map.has(key)) {
+        map.set(key, {
+          id, name: key, level, status: '',
+          channel: '',
+          metrics: emptyMetrics(),
+          childrenMap: new Map(),
+          children: []
+        });
+      }
+      return map.get(key);
+    }
+
+    function emptyMetrics() {
+      return {
+        spend: 0, impressions: 0, clicks: 0, fbLeads: 0,
+        amoLeads: 0, qualified: 0, salesKzt: 0, salesCount: 0,
+        waConv: 0, waReplied: 0, waTtfr: 0, waQualified: 0, waSalesKzt: 0, waSalesCount: 0
+      };
+    }
+
+    function addMetric(metrics, key, value) {
+      metrics[key] = (metrics[key] || 0) + value;
+    }
+
+    function finalizeNode(node) {
+      node.children = [...node.childrenMap.values()].map(finalizeNode);
+      delete node.childrenMap;
+      // Rollup channel снизу вверх: если хотя бы один потомок 'wa' → этот узел тоже считаем 'wa'.
+      // 'site' если все потомки 'site'. 'unknown' — если ничего определённого нет.
+      if (node.level !== 'ad' && node.children.length) {
+        const childChans = node.children.map(c => c.channel);
+        if (childChans.some(c => c === 'wa')) node.channel = 'wa';
+        else if (childChans.some(c => c === 'site')) node.channel = 'site';
+        else node.channel = 'unknown';
+      }
+      if (!node.channel) node.channel = 'unknown';
+      decorate(node);
+      return node;
+    }
+
+    function decorate(node) {
+      const m = node.metrics;
+      m.cplFb = m.fbLeads ? m.spend / m.fbLeads : 0;
+      m.cplAmo = m.amoLeads ? m.spend / m.amoLeads : 0;
+      m.cpql = m.qualified ? m.spend / m.qualified : 0;
+      m.cac = m.salesCount ? m.spend / m.salesCount : 0;
+      m.crQual = m.amoLeads ? m.qualified / m.amoLeads : 0;
+      m.cv = m.amoLeads ? m.salesCount / m.amoLeads : 0;
+      m.aov = m.salesCount ? m.salesKzt / m.salesCount : 0;
+      m.cpm = m.impressions ? m.spend / m.impressions * 1000 : 0;
+      m.ctr = m.impressions ? m.clicks / m.impressions : 0;
+      // WhatsApp производные
+      m.waReplyRate = m.waConv ? m.waReplied / m.waConv : 0;
+
+      const spendKzt = m.spend * (Number(state.raw?.usdToKzt) || 470);
+      m.romi = spendKzt ? (m.salesKzt - spendKzt) / spendKzt : 0;
+      // WA-only производные: spend по тому же креативу, но revenue/leads только из WhatsApp.
+      // ROMI WA = (WA-Продажи KZT − spendKzt) / spendKzt; в чистом WA-режиме корректнее общего ROMI.
+      m.cplWa  = m.waConv       ? m.spend / m.waConv       : 0;
+      m.cpqlWa = m.waQualified  ? m.spend / m.waQualified  : 0;
+      m.cacWa  = m.waSalesCount ? m.spend / m.waSalesCount : 0;
+      m.romiWa = spendKzt       ? (m.waSalesKzt - spendKzt) / spendKzt : 0;
+    }
+
+    function filterTree(nodes, query, minLeads, minSpend) {
+      return nodes.map(node => filterNode(node, query, minLeads, minSpend)).filter(Boolean);
+    }
+
+    function filterNode(node, query, minLeads, minSpend) {
+      const children = node.children.map(child => filterNode(child, query, minLeads, minSpend)).filter(Boolean);
+      const textMatch = !query || node.name.toLowerCase().includes(query) || children.length > 0;
+      const metricMatch = node.metrics.amoLeads >= minLeads && node.metrics.spend >= minSpend;
+      const keep = textMatch && (metricMatch || children.length > 0);
+      if (!keep) return null;
+      return { ...node, children };
+    }
+
+    function sortNodes(nodes) {
+      const dir = state.sortDir === 'asc' ? 1 : -1;
+      nodes.sort((a, b) => {
+        if (state.sortKey === 'name') {
+          return a.name.localeCompare(b.name, 'ru') * dir;
+        }
+        return ((a.metrics[state.sortKey] || 0) - (b.metrics[state.sortKey] || 0)) * dir;
+      });
+      nodes.forEach(node => sortNodes(node.children));
+    }
+
+    function flattenVisible(nodes, depth = 0, out = []) {
+      nodes.forEach(node => {
+        out.push({ ...node, depth });
+        if (state.expanded.has(node.id)) {
+          flattenVisible(node.children, depth + 1, out);
+        }
+      });
+      return out;
+    }
+
+    function renderStats(nodes, channelFilter) {
+      const total = emptyMetrics();
+      nodes.forEach(node => {
+        for (const key of Object.keys(total)) {
+          total[key] += Number(node.metrics[key]) || 0;
+        }
+      });
+      const spendKzt = total.spend * (Number(state.raw?.usdToKzt) || 470);
+      const romi = spendKzt ? (total.salesKzt - spendKzt) / spendKzt : 0;
+      const romiWa = spendKzt ? (total.waSalesKzt - spendKzt) / spendKzt : 0;
+      const isWaMode = channelFilter === 'wa';
+
+      document.getElementById('sSpend').textContent = moneyUsd(total.spend);
+      document.getElementById('sImpressions').textContent = int(total.impressions);
+      document.getElementById('sClicks').textContent = int(total.clicks);
+      document.getElementById('sFbLeads').textContent = int(total.fbLeads);
+      // В WA-режиме показываем чистые WA-метрики, не сайтовые из amoCRM.
+      document.getElementById('sAmoLeads').textContent = isWaMode ? int(total.waConv) : int(total.amoLeads);
+      document.getElementById('sQualified').textContent = isWaMode ? int(total.waQualified) : int(total.qualified);
+      document.getElementById('sSales').textContent = moneyKzt(isWaMode ? total.waSalesKzt : total.salesKzt);
+      document.getElementById('sSalesCount').textContent = int(isWaMode ? total.waSalesCount : total.salesCount);
+      document.getElementById('sRomi').textContent = pctSigned(isWaMode ? romiWa : romi);
+      // Подписи статов — динамические в WA-режиме, чтобы не путать "Лиды Amo" с WA-разговорами
+      const labelEl = (id) => document.querySelector(`#${id}`)?.previousElementSibling;
+      const setLabel = (id, txt) => { const el = labelEl(id); if (el) el.textContent = txt; };
+      setLabel('sAmoLeads',   isWaMode ? 'WA-разговоры'    : 'Лиды AmoCRM');
+      setLabel('sQualified',  isWaMode ? 'WA-квал лиды'    : 'Квал лиды');
+      setLabel('sSales',      isWaMode ? 'WA-Продажи KZT'  : 'Продажи');
+      setLabel('sSalesCount', isWaMode ? 'WA-кол-во продаж': 'Кол-во продаж');
+      setLabel('sRomi',       isWaMode ? 'ROMI WA'         : 'ROMI');
+    }
+
+    function renderTable(rows) {
+      els.tbody.innerHTML = '';
+      if (!rows.length) {
+        els.table.hidden = true;
+        els.state.hidden = false;
+        els.state.className = 'empty';
+        els.state.textContent = 'По выбранным фильтрам данных нет';
+        return;
+      }
+
+      const fragment = document.createDocumentFragment();
+      rows.forEach(node => {
+        const tr = document.createElement('tr');
+        tr.className = `indent-${node.depth}`;
+        tr.innerHTML = rowHtml(node);
+        fragment.appendChild(tr);
+      });
+      els.tbody.appendChild(fragment);
+      els.state.hidden = true;
+      els.table.hidden = false;
+    }
+
+    function rowHtml(node) {
+      const cells = [];
+      const visible = effectiveVisibleColumns();
+      for (const col of COLUMNS) {
+        if (!visible.has(col.key)) continue;
+        cells.push(cellHtml(col.key, node));
+      }
+      return cells.join('');
+    }
+
+    function cellHtml(key, node) {
+      const m = node.metrics;
+      switch (key) {
+        case 'name': return nameCellHtml(node);
+        case 'spend': return `<td>${moneyUsd(m.spend)}</td>`;
+        case 'impressions': return `<td>${int(m.impressions)}</td>`;
+        case 'clicks': return `<td>${int(m.clicks)}</td>`;
+        case 'cpm': return `<td>${m.cpm ? moneyUsd(m.cpm) : '—'}</td>`;
+        case 'ctr': return `<td>${m.ctr ? num(m.ctr * 100, 2) + '%' : '—'}</td>`;
+        case 'fbLeads': return `<td>${int(m.fbLeads)}</td>`;
+        case 'amoLeads': return `<td>${int(m.amoLeads)}</td>`;
+        case 'qualified': return `<td class="positive">${int(m.qualified)}</td>`;
+        case 'salesCount': return `<td class="positive">${int(m.salesCount)}</td>`;
+        case 'salesKzt': return `<td>${moneyKzt(m.salesKzt)}</td>`;
+        case 'waConv': return `<td>${int(m.waConv)}</td>`;
+        case 'waReplied': return `<td>${int(m.waReplied)}</td>`;
+        case 'waTtfr': return `<td>${m.waTtfr ? int(m.waTtfr) + ' с' : '—'}</td>`;
+        case 'waQualified': return `<td class="positive">${int(m.waQualified)}</td>`;
+        case 'waSalesCount': return `<td class="positive">${int(m.waSalesCount)}</td>`;
+        case 'waSalesKzt': return `<td>${m.waSalesKzt ? moneyKzt(m.waSalesKzt) : '—'}</td>`;
+        case 'waReplyRate': return `<td>${m.waReplyRate ? num(m.waReplyRate * 100, 0) + '%' : '—'}</td>`;
+        case 'cplFb': return `<td>${metricMoney(m.cplFb)}</td>`;
+        case 'cplAmo': return `<td>${metricMoney(m.cplAmo)}</td>`;
+        case 'cpql': return `<td>${metricMoney(m.cpql)}</td>`;
+        case 'cac': return `<td>${metricMoney(m.cac)}</td>`;
+        case 'cplWa': return `<td>${metricMoney(m.cplWa)}</td>`;
+        case 'cpqlWa': return `<td>${metricMoney(m.cpqlWa)}</td>`;
+        case 'cacWa': return `<td>${metricMoney(m.cacWa)}</td>`;
+        case 'romiWa': return `<td class="${m.romiWa >= 0 ? 'positive' : 'danger'}">${pctSigned(m.romiWa)}</td>`;
+        case 'crQual': return `<td>${m.crQual ? num(m.crQual * 100, 1) + '%' : '—'}</td>`;
+        case 'cv': return `<td>${m.cv ? num(m.cv * 100, 1) + '%' : '—'}</td>`;
+        case 'aov': return `<td>${m.aov ? moneyKzt(m.aov) : '—'}</td>`;
+        case 'romi': return `<td class="${m.romi >= 0 ? 'positive' : 'danger'}">${pctSigned(m.romi)}</td>`;
+        default: return '<td>—</td>';
+      }
+    }
+
+    function nameCellHtml(node) {
+      const hasChildren = node.children.length > 0;
+      const isOpen = state.expanded.has(node.id);
+      const button = hasChildren
+        ? `<button class="toggle" data-id="${escapeHtml(node.id)}">${isOpen ? '−' : '+'}</button>`
+        : '<span class="toggle muted">·</span>';
+      const checkbox = node.level === 'campaign'
+        ? `<label class="row-check" title="Оставить кампанию после применения фильтра"><input class="campaign-row-check" type="checkbox" value="${escapeHtml(node.name)}" ${state.checkedCampaigns.has(node.name) ? 'checked' : ''}></label>`
+        : '<span class="row-check"></span>';
+      const badge = node.level === 'campaign' ? '<span class="badge">Campaign</span>'
+        : node.level === 'adset' ? '<span class="badge">AdSet</span>'
+        : '<span class="badge">Ad</span>';
+      const status = node.status
+        ? `<span class="status-badge ${statusClass(node.status)}">${escapeHtml(formatStatus(node.status))}</span>`
+        : '';
+      // WhatsApp-канал бейдж: только если креатив резолвен как 'wa' через FB Graph creative.object_story_spec.
+      // Не путать со «случайным WA-сигналом» (один-два разговора могли прилететь на сайтовый креатив через
+      // ручную пересылку wa.me — это ложный позитив, бейдж там вводит в заблуждение).
+      const m = node.metrics;
+      const waBadge = node.channel === 'wa'
+        ? `<span class="wa-badge" title="CTWA-креатив: ${m.waConv} разговоров, ${m.waQualified} квал-лидов, ${m.waSalesKzt ? moneyKzt(m.waSalesKzt) : '0'} продаж">WA</span>`
+        : '';
+      return `<td><div class="name-cell">${checkbox}${button}<span class="title">${escapeHtml(node.name)}</span>${badge}${waBadge}${status}</div></td>`;
+    }
+
+    function sumIndexes(values, indexes) {
+      return indexes.reduce((sum, index) => sum + (Number(values[index]) || 0), 0);
+    }
+
+    function showLoading(text) {
+      els.table.hidden = true;
+      els.state.hidden = false;
+      els.state.className = 'loading';
+      els.state.textContent = text;
+    }
+
+    function showError(text) {
+      els.table.hidden = true;
+      els.state.hidden = false;
+      els.state.className = 'empty danger';
+      els.state.textContent = text;
+    }
+
+    /**
+     * Health-banners: красные плашки сверху если последний прогон не получил
+     * EVO-данные или Amo config. Без этого юзер видит 0 в WA-разговорах
+     * и думает что лидов нет, хотя реально микросервис упал.
+     */
+    function renderHealthBanners(data) {
+      const container = document.getElementById('healthBanners');
+      if (!container) return;
+      const banners = [];
+      if (data.evoError) {
+        const at = (data.evoError.at || '').slice(0, 16).replace('T', ' ');
+        const reason = String(data.evoError.reason || 'unknown').slice(0, 200);
+        banners.push(`<div class="health-banner danger">⚠ <b>Микросервис WhatsApp недоступен</b> (последняя ошибка: ${at}). WA-метрики могут быть устаревшими. Причина: <code>${reason}</code></div>`);
+      }
+      if (data.amoConfigError) {
+        const at = (data.amoConfigError.at || '').slice(0, 16).replace('T', ' ');
+        const reason = String(data.amoConfigError.reason || 'unknown').slice(0, 200);
+        banners.push(`<div class="health-banner danger">⚠ <b>Amo-конфиг не загружен</b> (${at}). Используется базовая конфигурация — свежие квал-этапы из админки могут не учитываться. Причина: <code>${reason}</code></div>`);
+      }
+      container.innerHTML = banners.join('');
+    }
+
+    function moneyUsd(value) { return '$' + num(value, 2); }
+    function metricMoney(value) { return value ? moneyUsd(value) : '—'; }
+    function moneyKzt(value) { return num(value, 0) + ' KZT'; }
+
+    function pctSigned(value) {
+      if (!value) return '—';
+      const sign = value > 0 ? '+' : '';
+      return sign + num(value * 100, 1) + '%';
+    }
+
+    function formatStatus(status) {
+      const value = String(status || '').toUpperCase();
+      const names = {
+        ACTIVE: 'Вкл',
+        PAUSED: 'Пауза',
+        ARCHIVED: 'Архив',
+        DELETED: 'Удалено',
+        INACTIVE: 'Выкл',
+        CAMPAIGN_PAUSED: 'Кампания пауза',
+        ADSET_PAUSED: 'AdSet пауза',
+        PENDING_REVIEW: 'На проверке',
+        IN_PROCESS: 'В обработке',
+        WITH_ISSUES: 'Есть проблемы',
+        DISAPPROVED: 'Отклонено',
+        PENDING_BILLING_INFO: 'Нет оплаты',
+        LEARNING: 'Обучение'
+      };
+      return names[value] || value || '—';
+    }
+
+    function statusClass(status) {
+      const value = String(status || '').toUpperCase();
+      if (value === 'ACTIVE') return 'status-active';
+      if (value.includes('PAUSED') || value === 'ARCHIVED' || value === 'DELETED' || value === 'INACTIVE' || value === 'DISAPPROVED') {
+        return 'status-paused';
+      }
+      if (value.includes('REVIEW') || value.includes('PROCESS') || value.includes('LEARNING') || value.includes('ISSUES')) {
+        return 'status-review';
+      }
+      return '';
+    }
+
+    function int(value) { return num(value, 0); }
+
+    function num(value, digits) {
+      return new Intl.NumberFormat('ru-RU', {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits
+      }).format(Number(value) || 0);
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    loadData();
+  </script>
+</body>
+</html>

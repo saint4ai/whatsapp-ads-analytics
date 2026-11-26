@@ -1,0 +1,6 @@
+{
+  "success": false,
+  "fieldErrorCodeList": {
+    "captcha": ["required"]
+  }
+}

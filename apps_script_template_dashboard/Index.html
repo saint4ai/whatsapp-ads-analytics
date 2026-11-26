@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orb Academy — Аналитика</title>
+<style>
+  :root{
+    --ink:#1d2523; --muted:#505b58; --border:#d8dfdc; --bg:#eef2f0;
+    --green:#137a5a; --green-soft:#e7f1ec; --red:#b63f4a; --red-soft:#f7e7e9; --card:#fff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-size:14px;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+  header{background:var(--ink);color:#fff;padding:14px 0}
+  .hd{max-width:1700px;margin:0 auto;padding:0 20px;display:flex;align-items:center;gap:14px}
+  .logo{width:40px;height:40px;border-radius:10px;background:var(--green);display:grid;place-items:center;font-weight:800;font-size:15px;flex:0 0 auto}
+  .ht h1{font-size:18px;margin:0;font-weight:700}
+  .ht p{margin:2px 0 0;font-size:12px;color:#9fb0aa}
+  .pill{margin-left:auto;font-size:12px;color:#9fb0aa}
+  .pillwrap{margin-left:auto;display:flex;align-items:center;gap:10px}
+  .pillwrap .pill{margin-left:0}
+  .rbtn{border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;padding:6px 12px;border-radius:8px;font-size:12px;cursor:pointer;font-weight:600;white-space:nowrap}
+  .rbtn:hover{background:rgba(255,255,255,.16)}
+  .rbtn:disabled{opacity:.5;cursor:default}
+  .wrap{max-width:1700px;margin:0 auto;padding:18px 20px 50px}
+  .panel{background:#fff;border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:14px}
+  .filters{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end}
+  .fld label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+  .fld input,.fld select{padding:9px 10px;border:1px solid var(--border);border-radius:9px;font-size:13.5px;background:#fff;color:var(--ink);max-width:280px}
+  .btn{border:1px solid var(--green);background:var(--green);color:#fff;padding:9px 18px;border-radius:9px;font-size:13.5px;cursor:pointer;font-weight:600;min-width:118px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+  .btn:hover{filter:brightness(.96)}
+  .btn:disabled{opacity:.85;cursor:default}
+  /* спиннер загрузки внутри кнопки «Обновить» */
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:spinrot .7s linear infinite}
+  @keyframes spinrot{to{transform:rotate(360deg)}}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .chip{border:1px solid var(--border);background:#fff;border-radius:8px;padding:7px 13px;font-size:13px;cursor:pointer}
+  /* Мульти-выбор кампаний: нативные чекбоксы в поповере (WAI-ARIA APG — не изобретаем listbox).
+     Применение мгновенное, без «Применить»: computeTotals считает клиентски (<400ms, Doherty). */
+  .ms{position:relative;display:inline-block}
+  .ms-btn{display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid var(--border);border-radius:9px;
+    font-size:13.5px;background:#fff;color:var(--ink);cursor:pointer;max-width:280px;min-height:38px}
+  .ms-btn:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+  .ms-btn>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ms-car{margin-left:auto;color:var(--muted);font-size:11px}
+  .ms-pop{position:absolute;z-index:40;top:calc(100% + 4px);left:0;min-width:280px;max-width:360px;background:#fff;
+    border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:6px}
+  .ms-tools{display:flex;gap:6px;padding:4px 6px 6px;border-bottom:1px solid var(--border);margin-bottom:4px}
+  .ms-lnk{border:0;background:none;color:var(--green);font-size:12px;cursor:pointer;padding:2px 4px;font-weight:600}
+  .ms-lnk:hover{text-decoration:underline}
+  .ms-list{max-height:280px;overflow:auto}
+  .ms-it{display:flex;align-items:center;gap:9px;padding:7px 6px;border-radius:7px;cursor:pointer;font-size:13px;min-height:32px}
+  .ms-it:hover{background:var(--green-soft)}
+  .ms-it input{width:16px;height:16px;accent-color:var(--green);flex:0 0 auto;cursor:pointer}
+  .ms-it span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ms-it .ms-sub{color:var(--muted);font-size:11px;margin-left:auto;flex:0 0 auto;font-variant-numeric:tabular-nums}
+  .chip:hover{background:#f4f7f5}
+  .seg{display:inline-flex;background:#f0f4f2;border:1px solid var(--border);border-radius:10px;padding:3px;gap:3px}
+  .seg button{border:0;background:transparent;color:var(--muted);padding:8px 16px;border-radius:8px;font-size:13.5px;cursor:pointer;font-weight:600}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .switchbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+  .switchbar .lab{font-size:12px;color:var(--muted)}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+  .card .lab{font-size:11.5px;color:var(--muted);margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card .val{font-size:19px;font-weight:800;letter-spacing:-.4px}
+  .pos{color:var(--green)} .neg{color:var(--red)}
+  .tbl-wrap{background:#fff;border:1px solid var(--border);border-radius:14px;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;touch-action:pan-x pan-y}
+  table{width:100%;border-collapse:collapse;font-size:13px;min-width:900px}
+  thead th,tbody td,.card .val{font-variant-numeric:tabular-nums}  /* ровные цифры в колонках */
+  thead th{position:sticky;top:0;z-index:2;background:#f0f4f2;text-align:right;padding:11px 12px;font-size:11.5px;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border);white-space:nowrap;cursor:help}
+  /* первая колонка заморожена при горизонтальном скролле — как в FB Ads Manager */
+  thead th:first-child{text-align:left;min-width:240px;cursor:default;position:sticky;left:0;z-index:3;background:#f0f4f2;box-shadow:1px 0 0 var(--border)}
+  thead th.sortable{cursor:pointer;user-select:none}                    /* клик по заголовку — сортировка */
+  thead th.sortable:hover{background:#e6ece9;color:var(--text)}
+  thead th.sorted{color:var(--green);background:#e6ece9}                /* активная колонка сортировки */
+  tbody td{padding:10px 12px;text-align:right;border-bottom:1px solid #eef2f0;white-space:nowrap}
+  tbody td:first-child{text-align:left;font-weight:600;position:sticky;left:0;z-index:1;background:#fff;box-shadow:1px 0 0 #eef2f0}
+  tbody tr:hover{background:#f8faf9}
+  tbody tr:hover td:first-child{background:#f8faf9}
+  tbody tr.total{background:#f4f7f5;font-weight:700}
+  tbody tr.total td:first-child{background:#f4f7f5}
+  tbody tr.total:hover{background:#f4f7f5}
+  tbody tr.total:hover td:first-child{background:#f4f7f5}
+  .sub{font-size:12px;color:var(--muted)}
+  .apiwarn{font-size:12.5px;font-weight:600;color:#8a5a00;background:#fff4e0;border:1px solid #f0d290;border-radius:9px;padding:9px 12px}
+  /* понятное состояние ошибки — что случилось + что делать */
+  .errbox{max-width:460px;margin:30px auto;text-align:center;background:#fff;border:1px solid var(--border);border-radius:14px;padding:28px 22px}
+  .errbox-ico{font-size:38px;line-height:1;margin-bottom:10px}
+  .errbox-title{font-size:16px;font-weight:700;color:var(--ink);margin-bottom:8px}
+  .errbox-hint{font-size:13.5px;color:var(--muted);line-height:1.5}
+  .errbox-tech{margin-top:14px;text-align:left;font-size:12px;color:var(--muted)}
+  .errbox-tech summary{cursor:pointer}
+  .errbox-tech code{display:block;margin-top:6px;background:#f4f7f5;border-radius:6px;padding:8px;white-space:pre-wrap;word-break:break-word;font-size:11.5px}
+  .badge{display:inline-block;min-width:54px;text-align:center;padding:3px 8px;border-radius:8px;font-weight:800;font-size:12px}
+  .b-pos{background:var(--green-soft);color:var(--green)}.b-neg{background:var(--red-soft);color:var(--red)}
+  .state{padding:26px;text-align:center;color:var(--muted)}
+  .err{color:var(--red)}
+  .camp{font-size:11px;color:var(--muted);font-weight:400}
+  /* кластеры вида «Окупаемость» */
+  .clblock{margin-bottom:20px}
+  .clhead{font-size:15px;font-weight:700;margin:0 0 8px;padding:0 2px;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+  .clhead .small{font-weight:400;color:var(--muted);font-size:12.5px}
+  /* дерево FB-иерархии: кампания → группа → объявление */
+  .caret{display:inline-block;width:15px;color:var(--muted);font-size:10px}
+  .cnt{font-size:11px;color:var(--muted);margin-left:8px;font-weight:400}
+  .plat{display:inline-block;font-size:9.5px;font-weight:800;letter-spacing:.3px;padding:1px 6px;border-radius:5px;margin-left:8px;vertical-align:middle;text-transform:uppercase}
+  .plat-fb{background:#e7eefc;color:#1b59d6}
+  .plat-tiktok{background:#111;color:#fff}
+  .dest{display:inline-block;font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:5px;margin-left:5px;vertical-align:middle}
+  .dest-wa{background:#dff3e8;color:#137a5a}
+  .dest-site{background:#eee9fb;color:#6b4fc4}
+  /* статус доставки: чип-«лампочка» (точка+текст, WCAG — не только цвет), контур отличает от plat/dest */
+  .st{display:inline-block;font-size:9.5px;font-weight:700;padding:1px 7px 1px 6px;border-radius:999px;margin-left:8px;vertical-align:middle;white-space:nowrap;border:1px solid transparent}
+  .st::before{content:'●';font-size:8px;margin-right:4px;vertical-align:1px}
+  .st-on{background:#eaf6f0;color:#0f6f50;border-color:#bfe3d3}
+  .st-off{background:#f1f4f3;color:#6b7975;border-color:#dbe2df}
+  .st-rej{background:#fbeaec;color:#b63f4a;border-color:#f0c9ce}
+  /* заголовки кластеров «Активные» / «На паузе» — визуально отдельные секции */
+  .grp-hdr td{font-weight:800;font-size:11px;letter-spacing:.3px;padding:8px 12px}
+  .grp-on td{background:#eaf6f0;color:#0f6f50;border-top:2px solid #bfe3d3;border-bottom:1px solid #cfe6da}
+  .grp-off td{background:#eff2f1;color:#68746f;border-top:2px solid #d3dbd8;border-bottom:1px solid #e0e6e3}
+  /* заголовок кабинета (мульти-каб): верхний кластер → сильнее активных/паузы (тёмный бренд-фон + зелёный акцент) */
+  .grp-acc td{background:#1d2523;color:#fff;font-weight:800;font-size:12.5px;letter-spacing:.2px;padding:11px 12px;border-top:3px solid #137a5a}
+  /* строка состояния/биллинга рекламных кабинетов FB/TikTok */
+  .accts{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:0 2px 12px}
+  .acc-lab{font-size:12px;color:var(--muted);font-weight:600}
+  .acc{display:inline-flex;align-items:center;font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;border:1px solid transparent}
+  .acc::before{content:'●';font-size:8px;margin-right:5px}
+  .acc-on{background:#eaf6f0;color:#0f6f50;border-color:#bfe3d3}
+  .acc-off{background:#f1f4f3;color:#6b7975;border-color:#dbe2df}
+  .acc-warn{background:#fdf3e3;color:#9a6a12;border-color:#f0dcae}
+  .acc-rej{background:#fbeaec;color:#b63f4a;border-color:#f0c9ce}
+  /* inline-миниатюра креатива (как в FB Ads Manager) */
+  .crthumb{display:inline-flex;width:38px;height:38px;border-radius:8px;overflow:hidden;background:#e8edeb;border:1px solid var(--border);vertical-align:middle;margin-right:9px;cursor:pointer;align-items:center;justify-content:center;font-size:15px;color:var(--muted);flex:0 0 auto;position:relative}
+  .crthumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .crthumb:hover{box-shadow:0 0 0 2px var(--green)}
+  .crthumb.ld{background-image:linear-gradient(90deg,#eef2f0,#e2e8e5,#eef2f0);background-size:200% 100%;animation:crpulse 1.1s infinite}
+  @keyframes crpulse{0%{background-position:200% 0}100%{background-position:-200% 0}}
+  .crthumb .play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;text-shadow:0 1px 3px rgba(0,0,0,.6);background:rgba(0,0,0,.18)}
+  /* аффорданс раскрытия: заметный chevron у кликабельных строк кампании/группы */
+  .caret{display:inline-block;width:16px;color:var(--muted);font-size:11px}
+  td.tname.exp .caret{color:var(--green);font-weight:800}
+  td.tname.exp:hover{background:#eef4f1}
+  .hint{font-size:12.5px;color:var(--muted);margin:0 2px 10px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+  .hint b{color:var(--ink)}
+  /* мобильный аффорданс горизонтального скролла таблицы — на десктопе скрыт (включается в @media ниже) */
+  .tbl-shell{position:relative}
+  .hint-swipe{display:none}
+  .tbl-fade{display:none}
+  .cr-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:200;padding:16px}
+  .cr-modal{background:#fff;border-radius:14px;max-width:520px;width:100%;max-height:92vh;overflow:auto;padding:16px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+  .cr-modal h3{margin:0 0 8px;font-size:15px}
+  .cr-media img,.cr-media video{width:100%;border-radius:10px;background:#000;max-height:58vh;object-fit:contain;display:block}
+  .cr-media img.cr-lowres{width:auto;max-width:200px;max-height:200px;margin:0 auto 10px;background:transparent}
+  .cr-media{min-height:60px}
+  .cr-txt{font-size:13px;color:var(--muted);margin:10px 0 0;white-space:pre-wrap;word-break:break-word}
+  .cr-head{color:var(--ink);font-weight:700;font-size:14px;white-space:normal;margin-bottom:6px}
+  .cr-cta{display:inline-block;margin-top:10px;background:var(--green-soft);color:var(--green);font-weight:700;font-size:12px;padding:6px 12px;border-radius:8px;white-space:normal}
+  .cr-actions{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:10px}
+  .cr-close{border:1px solid var(--border);background:#fff;border-radius:8px;padding:7px 13px;cursor:pointer;font-size:13px}
+  .cr-close:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  .cr-fb{color:var(--green);text-decoration:none;font-weight:600;font-size:13px}
+  /* панель выбора колонок */
+  .colpanel{background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin:-6px 0 14px}
+  .colpanel-inner{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px 14px}
+  .colchk{display:flex;align-items:center;gap:7px;font-size:13px;cursor:pointer;padding:2px 0}
+  .colchk input{width:16px;height:16px;flex:0 0 auto;accent-color:var(--green);cursor:pointer}
+  .colpanel-foot{grid-column:1/-1;margin-top:6px;border-top:1px solid #eef2f0;padding-top:8px}
+  td.tname.exp{cursor:pointer;user-select:none}
+  /* уровни дерева — чёткое визуальное разделение кампания/группа/объявление (как FB Ads Manager) */
+  tr.lvl-c>td{font-weight:700;background:#e8f0ec;border-top:2px solid #c7d5ce}       /* КАМПАНИЯ = блок-заголовок: полная строка + верхняя граница-разделитель блоков */
+  tr.lvl-c>td:first-child{background:#e8f0ec}
+  tr.lvl-c:hover>td,tr.lvl-c:hover>td:first-child{background:#dfeae5}
+  tr.lvl-a>td{font-weight:600;background:#f2f7f4}                                    /* ГРУППА = подчинённый уровень */
+  tr.lvl-a>td:first-child{background:#f2f7f4;box-shadow:inset 3px 0 0 var(--green),1px 0 0 #eef2f0}  /* зелёный левый рейл-акцент */
+  tr.lvl-a:hover>td,tr.lvl-a:hover>td:first-child{background:#eaf2ee}
+  tr.lvl-ad>td{background:#fff}                                                      /* ОБЪЯВЛЕНИЕ = лист (белый, с миниатюрой) */
+  tr.lvl-ad>td:first-child{background:#fff}
+  tr.lvl-ad:hover>td,tr.lvl-ad:hover>td:first-child{background:#f8faf9}
+  /* мобильная адаптивность — учитывает разные форматы телефонов (360–430px и узкие) */
+  @media (max-width:760px){
+    .wrap{padding:12px 12px 40px}
+    .hd{padding:0 12px;gap:10px}
+    .ht h1{font-size:16px} .ht p{display:none}
+    .panel{padding:12px}
+    .filters{gap:10px}
+    .fld{flex:1 1 140px}
+    .fld input,.fld select{font-size:16px;max-width:none;width:100%}  /* 16px = без авто-зума iOS при фокусе */
+    .switchbar{gap:8px}
+    .seg{width:100%;overflow-x:auto}
+    .seg button{padding:8px 12px;font-size:13px;white-space:nowrap}
+    .cards{grid-template-columns:repeat(2,1fr);gap:8px}
+    .card .val{font-size:17px}
+    table{min-width:600px;font-size:12.5px}
+    thead th,tbody td{padding:9px 10px}
+    thead th:first-child,tbody td:first-child{min-width:140px}
+    /* подсказка свайпа: видна до первого скролла, потом прячется (класс .swiped из JS) */
+    .hint-swipe{display:flex}
+    .hint-swipe.swiped{display:none}
+    /* правый edge-fade «есть ещё колонки»: на .tbl-shell (НЕ скроллится) → стоит у видимого края, не уезжает с контентом. Гаснет у конца (.at-end). Декоративный — основной индикатор это подсказка-текст. */
+    .tbl-fade{display:block;position:absolute;top:1px;right:1px;bottom:1px;width:34px;border-radius:0 13px 13px 0;pointer-events:none;z-index:4;opacity:1;transition:opacity .15s linear;background:linear-gradient(to left,rgba(15,45,32,.14),rgba(15,45,32,0))}
+    .tbl-shell.at-end .tbl-fade{opacity:0}
+  }
+  @media (max-width:380px){
+    .seg button{padding:7px 8px;font-size:12px}
+    .card .val{font-size:16px}
+    thead th:first-child,tbody td:first-child{min-width:124px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="hd">
+    <div class="logo">AT</div>
+    <div class="ht"><h1 id="title">Orb Academy — Аналитика</h1><p data-i18n="subtitle">Жарнаманың толық аналитикасы · Facebook Ads → лидтер → ROMI</p></div>
+    <div class="pillwrap">
+      <div class="pill" id="updated">—</div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="panel">
+    <div class="filters">
+      <div class="fld"><label data-i18n="date_from">Басы</label><input id="from" type="date"></div>
+      <div class="fld"><label data-i18n="date_to">Соңы</label><input id="to" type="date"></div>
+      <div class="fld"><label data-i18n="campaign">Науқан</label>
+        <div class="ms" id="campms">
+          <button type="button" class="ms-btn" id="campbtn" aria-expanded="false" aria-haspopup="true"><span id="campbtnlab">Барлық науқандар</span><span class="ms-car">▾</span></button>
+          <div class="ms-pop" id="camppop" hidden role="group" aria-labelledby="campbtn">
+            <div class="ms-tools"><button type="button" class="ms-lnk" id="campall">Барлығын таңдау</button><button type="button" class="ms-lnk" id="campnone">Барлығын алып тастау</button></div>
+            <div class="ms-list" id="camplist"></div>
+          </div>
+        </div>
+      </div>
+      <div class="fld"><label>&nbsp;</label><button class="btn" data-i18n="apply" onclick="doRefresh(this)">Жаңарту</button></div>
+    </div>
+    <div class="chips" id="periods">
+      <span class="chip" data-d="0" data-i18n="today">Бүгін</span>
+      <span class="chip" data-d="1" data-i18n="yesterday">Кеше</span>
+      <span class="chip" data-d="7" data-i18n="d7">7 күн</span>
+      <span class="chip" data-d="30" data-i18n="d30">30 күн</span>
+      <span class="chip" data-d="month" data-i18n="month">Ағымдағы ай</span>
+    </div>
+  </div>
+
+  <div class="switchbar">
+    <button id="colbtn" class="chip" data-i18n="columns">⚙ Бағандар</button>
+    <span class="lab" data-i18n="src_label">Дереккөз:</span>
+    <div class="seg" id="srcseg">
+      <button data-s="" class="on" data-i18n="src_all">Барлығы</button>
+      <button data-s="fb">FB</button>
+      <button data-s="tiktok">TikTok</button>
+      <button data-s="site" data-i18n="src_site">Сайт</button>
+      <button data-s="whatsapp">WhatsApp</button>
+    </div>
+    <span class="lab" data-i18n="lang" style="margin-left:auto">Тіл:</span>
+    <div class="seg" id="langseg"><button data-l="kk" class="on">ҚАЗ</button><button data-l="ru">РУС</button></div>
+    <span class="lab" data-i18n="currency">Валюта:</span>
+    <div class="seg" id="curseg"><button data-c="kzt" class="on">₸</button><button data-c="usd">$</button></div>
+  </div>
+  <div id="colpanel" class="colpanel" style="display:none"></div>
+
+  <div id="accts" class="accts" style="display:none"></div>
+  <div class="cards" id="kpis"></div>
+  <div id="crmbreak" style="font-size:13px;opacity:.75;margin:2px 2px 12px;line-height:1.5;"></div>
+
+  <div class="hint" id="tblHint"></div>
+  <div class="hint hint-swipe" id="tblSwipeHint"></div>
+  <div class="tbl-shell">
+    <div class="tbl-wrap" id="mainTbl" tabindex="0" role="region" aria-label="Метрикалар кестесі — оңға сырғытыңыз">
+      <table>
+        <thead id="thead"></thead>
+        <tbody id="body"><tr><td class="state" data-i18n="loading">Жүктелуде…</td></tr></tbody>
+      </table>
+    </div>
+    <div class="tbl-fade" aria-hidden="true"></div>
+  </div>
+  <div id="errstate" class="errbox" style="display:none"></div>
+  <div id="crModal"></div>
+  <div id="apiwarn" class="apiwarn" style="display:none;margin-top:10px"></div>
+  <div class="sub" id="ratenote" style="margin-top:10px">FB-шығын ($) ₸-ге тікелей бағаммен есептелді. Деректер тікелей Facebook Graph-тан.</div>
+</div>
+
+<script>
+const fmt = n => Math.round(Number(n)||0).toLocaleString('ru-RU');
+const pct = (n,d) => (Number(n)||0).toFixed(d==null?1:d)+'%';
+let CUR='kzt', RATE=470;
+// === i18n: язык интерфейса (по умолчанию казахский, сохраняется между сессиями) ===
+let LANG='kk';
+try { const _l = localStorage.getItem('lang'); if(_l==='ru'||_l==='kk') LANG=_l; } catch(e){}
+function L(o){ return o ? (o[LANG]!=null?o[LANG]:o.ru) : ''; }
+// статические строки интерфейса (двуязычные пары — одна точка правды)
+const UI = {
+  subtitle:{kk:'Жарнаманың толық аналитикасы · Facebook Ads → лидтер → ROMI', ru:'Сквозная аналитика рекламы · Facebook Ads → лиды → ROMI'},
+  date_from:{kk:'Басы', ru:'Дата с'},
+  date_to:{kk:'Соңы', ru:'Дата по'},
+  campaign:{kk:'Науқан', ru:'Кампания'},
+  all_camps:{kk:'Барлық науқандар', ru:'Все кампании'},
+  camps_n:{kk:'Науқандар: {n}/{m}', ru:'Кампании: {n} из {m}'},
+  camp_all_btn:{kk:'Барлығын таңдау', ru:'Выбрать всё'},
+  camp_none_btn:{kk:'Барлығын алып тастау', ru:'Снять всё'},
+  // Продвижение постов/рилсов из Instagram — FB заводит авто-кампанию на КАЖДЫЙ пост. Схлопнуты в один
+  // пункт: у клиента их 9 из 17 при 4% трат, и они забивают список (Hick). Снял галочку — шум ушёл.
+  ig_group:{kk:'Instagram жарияланымдарын жылжыту', ru:'Продвижение постов Instagram'},
+  // Строки сверки: заявки без метки + остатки, не привязанные ни к одной кампании. Отдельным пунктом,
+  // чтобы фильтр по кампаниям не выкидывал их молча (иначе «Заявки CRM» проседают и ≠ amoCRM).
+  other_group:{kk:'Белгісіз / салыстыру қалдықтары', ru:'Без метки · остатки сверки'},
+  src_label:{kk:'Дереккөз:', ru:'Источник:'},
+  src_all:{kk:'Барлығы', ru:'Все'},
+  src_site:{kk:'Сайт', ru:'Сайт'},
+  apply:{kk:'Жаңарту', ru:'Обновить'},
+  today:{kk:'Бүгін', ru:'Сегодня'},
+  yesterday:{kk:'Кеше', ru:'Вчера'},
+  d7:{kk:'7 күн', ru:'7 дней'},
+  d30:{kk:'30 күн', ru:'30 дней'},
+  month:{kk:'Ағымдағы ай', ru:'Текущий месяц'},
+  metrics:{kk:'Көрсеткіштер:', ru:'Метрики:'},
+  columns:{kk:'⚙ Бағандар', ru:'⚙ Колонки'},
+  lang:{kk:'Тіл:', ru:'Язык:'},
+  currency:{kk:'Валюта:', ru:'Валюта:'},
+  loading:{kk:'Жүктелуде…', ru:'Загрузка…'},
+  updated:{kk:'жаңартылды', ru:'обновлено'},
+  loading_pill:{kk:'жүктелуде…', ru:'загрузка…'},
+  refresh:{kk:'⟳ Жаңарту', ru:'⟳ Обновить'},
+  refreshing:{kk:'жаңартылуда…', ru:'обновление…'},
+  refreshing_btn:{kk:'Жаңартылуда…', ru:'Обновление…'},
+  error:{kk:'қате', ru:'ошибка'},
+  nodata:{kk:'Кезеңде дерек жоқ', ru:'Нет данных за период'},
+  retry:{kk:'↻ Қайталау', ru:'↻ Повторить'},
+  api_down:{kk:'⚠ Кейбір дереккөздер қолжетімсіз', ru:'⚠ Часть источников недоступна'},
+  api_down_tail:{kk:' — метрикалар толық емес болуы мүмкін', ru:' — метрики могут быть неполными'},
+  ratelimit_note:{kk:'⚠ Тым көп сұраныс — біраз күтіп, «Қайталау» басыңыз', ru:'⚠ Слишком много запросов — подождите и нажмите «Повторить»'},
+  tech_detail:{kk:'Техникалық мәлімет', ru:'Техническая деталь'},
+  cr_open:{kk:'Креативті ашу', ru:'Открыть креатив'},
+  cr_notfound:{kk:'Креатив табылмады', ru:'Креатив не найден'},
+  cr_noimg:{kk:'Сурет жоқ (мүмкін динамикалық креатив)', ru:'Нет изображения (возможно, динамический креатив)'},
+  cr_ttperm:{kk:'TikTok видеосы қолжетімсіз: кабинетте Creative Management рұқсаты жоқ. Кабинетті қайта авторизациялаңыз.', ru:'Видео TikTok недоступно: у кабинета нет права Creative Management. Переавторизуйте кабинет TikTok (см. таб «TikTok» в админке).'},
+  cr_fbvideo:{kk:'Видео тек Facebook-та қолжетімді — төмендегі сілтемені ашыңыз', ru:'Видео доступно только на Facebook — откройте по ссылке ниже'},
+  cr_word:{kk:'Креатив', ru:'Креатив'},
+  cr_openfb:{kk:'Facebook-та ашу ↗', ru:'Открыть в Facebook ↗'},
+  cr_opentt:{kk:'TikTok Ads Manager-де ашу ↗', ru:'Открыть в TikTok Ads Manager ↗'},
+  tt_crm_noimp:{kk:'(TikTok лидтері · кезеңде көрсетілімсіз)', ru:'(лиды TikTok · без показов за период)'},
+  quiz_noimp:{kk:'(Сайт/квиз лидтері · кезеңде көрсетілімсіз)', ru:'(лиды сайт/квиз · без показов за период)'},
+  wa_noimp:{kk:'(WhatsApp лидтері · кезеңде көрсетілімсіз)', ru:'(лиды WhatsApp · без показов за период)'},
+  noad_tt:{kk:'TikTok · жарнамасы анықталмаған', ru:'TikTok · объявление не определено'},
+  noad_fb:{kk:'Facebook · жарнамасы анықталмаған', ru:'Facebook · объявление не определено'},
+  noad_wa:{kk:'WhatsApp · жарнамасы анықталмаған', ru:'WhatsApp · объявление не определено'},
+  crm_noattr:{kk:'Белгісіз (жарнамаға байланбаған)', ru:'Без метки (не привязано к рекламе)'},
+  cr_close:{kk:'Жабу', ru:'Закрыть'},
+  tbl_hint:{kk:'<span>💡 <b>Науқан не топ жолын басыңыз</b> — жарнамаларға дейін ашылады.</span><span>🖼 <b>Жарнама миниатюрасын басыңыз</b> — креатив ашылады (сурет/видео).</span>', ru:'<span>💡 <b>Нажмите на строку</b> кампании или группы, чтобы раскрыть до объявлений.</span><span>🖼 <b>Кликните миниатюру</b> объявления — откроется креатив (картинка/видео).</span>'},
+  tbl_swipe:{kk:'<span>👉 <b>Кестені солға-оңға сүйреңіз</b> — барлық метрикалар осында.</span>', ru:'<span>👉 <b>Проведите по таблице влево-вправо</b> — все метрики здесь.</span>'},
+  tbl_region:{kk:'Метрикалар кестесі — оңға сырғытыңыз', ru:'Таблица метрик — прокрутите вправо'},
+  total:{kk:'БАРЛЫҒЫ', ru:'ИТОГО'},
+  tree_head:{kk:'Науқан / Топ / Жарнама', ru:'Кампания / Группа / Объявление'},
+  reset:{kk:'Әдепкіге қайтару', ru:'Сбросить по умолчанию'},
+};
+// счётные слова: kk — существительное в ед. форме (5 топ); ru — склонение через plural()
+const UNITS = {
+  group:{kk:'топ', ru:function(n){return plural(n,'группа','группы','групп');}},
+  ad:{kk:'жарнама', ru:'объявл.'},
+  camp:{kk:'науқан', ru:'камп.'},
+  sale:{kk:'сату', ru:'продаж'},
+};
+function unit(n,key){ const u=UNITS[key][LANG]; return n+' '+(typeof u==='function'?u(n):u); }
+// проставляет статические строки по активному языку (вызывается на init и при смене языка)
+function applyStatic(){
+  document.querySelectorAll('[data-i18n]').forEach(function(el){
+    const k = el.getAttribute('data-i18n'); if(UI[k]) el.textContent = L(UI[k]);
+  });
+  // мульти-выбор кампаний: перестроить список и лейбл кнопки на активном языке
+  const cAll = document.getElementById('campall'); if(cAll) cAll.textContent = L(UI.camp_all_btn);
+  const cNone = document.getElementById('campnone'); if(cNone) cNone.textContent = L(UI.camp_none_btn);
+  if(document.getElementById('camplist')) buildCampFilter();
+  const th = document.getElementById('tblHint'); if(th) th.innerHTML = L(UI.tbl_hint); // с <b>, поэтому innerHTML
+  const ts = document.getElementById('tblSwipeHint'); if(ts) ts.innerHTML = L(UI.tbl_swipe); // innerHTML (с <b>), не data-i18n — чтобы не мелькнули литеральные теги
+  const mt0 = document.getElementById('mainTbl'); if(mt0) mt0.setAttribute('aria-label', L(UI.tbl_region));
+  document.documentElement.lang = LANG;
+}
+const symbol = ()=> CUR==='usd' ? '$' : '₸';
+// денежный формат: ₸ как есть, $ — делим на курс (мелкие суммы с центами, крупные округляем)
+function usdRaw(u){ u = Number(u||0); return (u>0 && u<100) ? u.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) : Math.round(u).toLocaleString('en-US'); }
+function moneyFmt(v){ if(CUR!=='usd') return fmt(v); return usdRaw(Number(v||0)/RATE); }
+// траты: в $ показываем ТОЧНЫЙ spend_usd (а не ₸÷курс — при курсе дня они разошлись бы)
+function spendFmt(v,r){ if(CUR!=='usd') return fmt(v); return usdRaw((r && r.spend_usd!=null) ? r.spend_usd : Number(v||0)/RATE); }
+function iso(d){ return d.toISOString().slice(0,10); }
+// Календарный день Almaty (UTC+5, без DST) для инстанта — НЕЗАВИСИМО от TZ браузера. Бизнес и amoCRM
+// живут в Almaty, поэтому «сегодня/месяц» считаем по Almaty, а не по локальной/UTC-полуночи браузера.
+function almatyYmd(d){ return new Date(d.getTime() + 5*3600*1000).toISOString().slice(0,10); }
+function esc(s){ return String(s==null?'':s).replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c])); }
+function romiBadge(v){ const cls=v>=0?'b-pos':'b-neg'; return '<span class="badge '+cls+'">'+(v>=0?'+':'')+Math.round(v)+'%</span>'; }
+
+// Реестр метрик: key → {lab, hint(формула), f(value,row)->string}
+const M = {
+  spend_kzt:    {lab:{kk:'Шығын',ru:'Траты'},              hint:{kk:'Жарнамаға шығын',ru:'Расход на рекламу'},                 cur:true, f:spendFmt},
+  impressions:  {lab:{kk:'Көрсетілімдер',ru:'Показы'},     hint:{kk:'Жарнама неше рет көрсетілді',ru:'Сколько раз показали объявление'},   f:v=>fmt(v)},
+  clicks:       {lab:{kk:'Басулар',ru:'Клики'},            hint:{kk:'Жарнама бойынша барлық басулар',ru:'Все клики по объявлению'},           f:v=>fmt(v)},
+  ctr:          {lab:{kk:'CTR',ru:'CTR'},                  hint:{kk:'Басу жиілігі = Басулар ÷ Көрсетілімдер',ru:'Кликабельность = Клики ÷ Показы'},   f:v=>pct(v,2)},
+  cpc:          {lab:{kk:'CPC',ru:'CPC'},                  hint:{kk:'Басу құны = Шығын ÷ Басулар',ru:'Цена клика = Траты ÷ Клики'},        cur:true, f:(v)=>v?moneyFmt(v):'—'},
+  cpm:          {lab:{kk:'CPM',ru:'CPM'},                  hint:{kk:'1000 көрсетілім құны = Шығын ÷ Көрсетілімдер × 1000',ru:'Цена 1000 показов = Траты ÷ Показы × 1000'}, cur:true, f:(v)=>v?moneyFmt(v):'—'},
+  crm_leads:    {lab:{kk:'CRM өтінімдер',ru:'Заявки CRM'},  hint:{kk:'AmoCRM-ге түскен мәмілелер саны (лид келген күні бойынша, факт — Facebook есептегіші емес)',ru:'Сколько сделок реально попало в amoCRM за период — по дате прихода лида (по факту, а не по счётчику Facebook)'}, f:v=>fmt(v)},
+  not_qual:     {lab:{kk:'Квалға жеткен жоқ',ru:'Не квал'}, hint:{kk:'Квалға әлі жеткен жоқ өтінімдер = Өтінімдер − Квал (жұмыста немесе квалға дейін кеткен) — қай жарнамадан екені де көрінеді',ru:'Заявки, которые ещё не дошли до квала = Заявки CRM − Квал (в работе + отвал до квала) — видно и по какому объявлению'}, f:(v,r)=>fmt(Math.max(0,(Number(r.crm_leads)||0)-(Number(r.qualified)||0)))},
+  cpl_crm:      {lab:{kk:'Өтінім құны',ru:'Цена заявки'},   hint:{kk:'Шығын ÷ CRM өтінімдер',ru:'Траты ÷ Заявки CRM'},          cur:true, f:(v)=>v?moneyFmt(v):'—'},
+  fb_leads:     {lab:{kk:'FB-лидтер',ru:'FB-лиды'},         hint:{kk:'Facebook есептегіші: лид-формалар + WhatsApp/Messenger диалог басталуы (жарнама әрекеттері, CRM емес)',ru:'Счётчик Facebook: лид-формы + старт диалога WhatsApp/Messenger (рекламные действия, не CRM)'}, f:v=>fmt(v)},
+  tt_leads:     {lab:{kk:'TT-лидтер',ru:'TT-лиды'},         hint:{kk:'TikTok-лидтер amoCRM-нен (utm_source=tiktok): мәміле саны. TikTok-та FB-тегі жарнама лид-есептегіші жоқ, сондықтан бөлек баған — «FB-лиды» таза күйінде қалады',ru:'TikTok-лиды из amoCRM (utm_source=tiktok): число сделок. У TikTok нет рекламного лид-счётчика как у FB, поэтому отдельная колонка — «FB-лиды» остаются чистыми'}, f:v=>fmt(v)},
+  cpl:          {lab:{kk:'FB-лид құны',ru:'Цена FB-лида'},  hint:{kk:'Шығын ÷ FB-лидтер',ru:'Траты ÷ FB-лиды'},                cur:true, f:(v)=>v?moneyFmt(v):'—'},
+  site_leads:   {lab:{kk:'Сайт лидтері',ru:'Лиды сайт'},   hint:{kk:'Сайт/квиз лидтері (FB lead-конверсия)',ru:'Лиды с сайта/квиза (FB lead-конверсия)'}, f:v=>fmt(v)},
+  wa_conv:      {lab:{kk:'WA-әңгімелер',ru:'WA-разговоры'}, hint:{kk:'WhatsApp-та басталған әңгімелер (FB-тан)',ru:'Начатые переписки в WhatsApp (из FB)'}, f:v=>fmt(v)},
+  // прочерк и когда нет квалов, и когда нет трат (иначе «Без метки» показывала «0 ₸» — будто квал бесплатный)
+  cpl_qual:     {lab:{kk:'Квал құны',ru:'Цена квала'},     hint:{kk:'Шығын ÷ сапалы лидтер',ru:'Траты ÷ квал-лиды'},                 cur:true, f:(v,r)=>(r.qualified && v)?moneyFmt(v):'—'},
+  v_plays:      {lab:{kk:'Бейне ойнатулар',ru:'Запуски видео'}, hint:{kk:'Бейне неше рет іске қосылды',ru:'Сколько раз запустили видео'},       f:v=>v?fmt(v):'—'},
+  v_thru:       {lab:{kk:'ThruPlay',ru:'ThruPlay'},       hint:{kk:'≥15 сек қаралым (немесе соңына дейін)',ru:'Досмотры ≥15 сек (или до конца)'},   f:v=>v?fmt(v):'—'},
+  v_p25:        {lab:{kk:'25%',ru:'25%'},                 hint:{kk:'Бейненің ширегін қарады',ru:'Досмотрели четверть видео'},         f:v=>v?fmt(v):'—'},
+  v_p50:        {lab:{kk:'50%',ru:'50%'},                 hint:{kk:'Бейненің жартысын қарады',ru:'Досмотрели половину видео'},         f:v=>v?fmt(v):'—'},
+  v_p75:        {lab:{kk:'75%',ru:'75%'},                 hint:{kk:'Бейненің төрттен үшін қарады',ru:'Досмотрели три четверти видео'},     f:v=>v?fmt(v):'—'},
+  v_p100:       {lab:{kk:'100%',ru:'100%'},               hint:{kk:'Бейнені соңына дейін қарады',ru:'Досмотрели видео до конца'},         f:v=>v?fmt(v):'—'},
+  hook:         {lab:{kk:'Hook',ru:'Hook'},               hint:{kk:'Hook = Бейне ойнатулар ÷ Көрсетілімдер',ru:'Hook = Запуски видео ÷ Показы (доля начавших смотреть)'},     f:(v,r)=>r.v_plays?pct(v,1):'—'},
+  hold:         {lab:{kk:'Көру тереңдігі',ru:'Досмотр'},  hint:{kk:'Көру тереңдігі = 100% қаралым ÷ қарай бастағандар (25% қаралым)',ru:'Досматриваемость = досмотр 100% ÷ начавших смотреть (досмотр 25%)'}, f:(v,r)=>r.v_p25?pct(v,1):'—'},
+  conversations:{lab:{kk:'Диалогтар (интеграция)',ru:'Диалоги (интеграция)'}, hint:{kk:'WhatsApp диалогтары (біздің интеграция, бөлек қосылады)',ru:'Диалоги в WhatsApp (наша интеграция, подключается отдельно)'}, f:v=>fmt(v)},
+  qualified:    {lab:{kk:'Сапалы лидтер',ru:'Квал-лиды'}, hint:{kk:'AmoCRM сапалы лидтері (лид келген күні бойынша, таңдалған воронка кезеңдері)',ru:'Квал-лиды из AmoCRM по выбранным этапам воронки — по дате прихода лида'}, f:v=>fmt(v)},
+  // Конверсия объявления в квал: сколько ЕГО заявок дошло до квала. Производная — считаем из
+  // crm_leads/qualified строки, поэтому корректна и на объявлении, и на группе/кампании (там суммы).
+  qual_rate:    {lab:{kk:'Квал %',ru:'% квала'}, hint:{kk:'Осы жарнаманың өтінімдерінің қаншасы квалға жетті = Квал ÷ CRM өтінімдер',ru:'Какая доля заявок ЭТОГО объявления дошла до квала = Квал ÷ Заявки CRM. Напр. 49 заявок → 10 квалов = 20,4%'}, f:(v,r)=>{const l=Number(r.crm_leads)||0; return l?pct((Number(r.qualified)||0)/l*100,1):'—';}},
+  sales:        {lab:{kk:'Сатылымдар',ru:'Продажи'},      hint:{kk:'Кезеңде жабылған сәтті мәмілелер (жабылу күні бойынша)',ru:'Успешно закрытые сделки за период — по дате закрытия сделки (а не прихода лида)'},      f:v=>fmt(v)},
+  cpl_sale:     {lab:{kk:'Сатылым құны',ru:'Цена продажи'}, hint:{kk:'Шығын ÷ сатылымдар',ru:'Траты ÷ продажи (закрытые за период)'},                cur:true, f:(v,r)=>(r.sales && v)?moneyFmt(v):'—'},
+  revenue:      {lab:{kk:'Түсім',ru:'Выручка'},           hint:{kk:'Сатылымдар сомасы',ru:'Сумма продаж'},                      cur:true, f:moneyFmt},
+  romi:         {lab:{kk:'ROMI',ru:'ROMI'},               hint:{kk:'(Түсім − Шығын) ÷ Шығын',ru:'(Выручка − Траты) ÷ Траты'},         f:v=>romiBadge(v)},
+};
+
+// KPI-панель — фиксированный набор главных маркетинговых показателей за период.
+const KPI_CARDS = ['spend_kzt','crm_leads','cpl_crm','cpl_qual','qualified','not_qual','sales','cpl_sale'];
+// Колонки таблицы по умолчанию (пользователь настраивает через «Колонки»; выбор сохраняется).
+const DEFAULT_COLS = ['spend_kzt','impressions','clicks','ctr','cpc','cpm','crm_leads','not_qual','qualified','qual_rate','cpl_qual','sales'];
+
+let ALL_ROWS = [], SRC = '', STATUSES = {campaigns:{},adsets:{},ads:{}}, ACCOUNTS = {fb:[],tiktok:null};
+// Мульти-выбор кампаний. СЕМАНТИКА ИСКЛЮЧЕНИЯ: CAMP_OFF = снятые галочкой ключи; пусто = показываем всё
+// (= прежнее поведение одиночного фильтра при «Все кампании»). Почему исключение, а не «выбранные»:
+// строки сверки («без метки»/остатки) — НЕ кампании; при семантике «показываем только выбранные» снятие
+// одной мелкой кампании молча выкинуло бы их и KPI «Заявки CRM» просел бы на весь untagged, ломая
+// инвариант Σ строк === amoCRM. Здесь они — отдельный явный пункт '__other__', юзер решает сам.
+let ALL_CAMPS = [], CAMP_OFF = new Set();
+// Продвижение постов/рилсов из Instagram FB заводит как ОТДЕЛЬНУЮ авто-кампанию на каждый пост
+// («Публикация в Instagram: …»). У клиента их 9 из 17 при 4% трат — это шум, который мешает
+// ориентироваться (Hick). Схлопываем в ОДИН пункт фильтра: снял галочку — шум ушёл одним кликом.
+const IG_RE = /^(Публикация в Instagram|Instagram (Post|жарияланымы)|Жарияланым)/i;
+function campKey(r){
+  const c = r.campaign || '';
+  if(IG_RE.test(c)) return '__ig__';
+  return ALL_CAMPS.indexOf(c) < 0 ? '__other__' : c; // не из списка кампаний = строка сверки/остаток
+}
+// все доступные метрики для панели «Колонки» (пользователь сам добавляет нужные)
+const ALL_METRICS = ['spend_kzt','impressions','clicks','ctr','cpc','cpm','crm_leads','not_qual','qualified','qual_rate','cpl_qual','sales','fb_leads','tt_leads','wa_conv','v_plays','v_thru','v_p25','v_p50','v_p75','v_p100','hook','hold'];
+let customCols = null;
+try {
+  // Разовый сброс сохранённого выбора колонок при смене версии набора — иначе у клиента
+  // остаётся старый список и новые колонки он просто не увидит.
+  // v5: добавлены «% квала» и «Цена квала» на объявление (по запросу клиента — сквозной аудит).
+  if (localStorage.getItem('colsVer') !== '5') { localStorage.removeItem('effCols'); localStorage.setItem('colsVer','5'); }
+  const _s = localStorage.getItem('effCols'); if (_s) { const _a = JSON.parse(_s); if (Array.isArray(_a) && _a.length) customCols = _a; }
+} catch (e) {}
+// Санитайз: показываем только валидные колонки (стар. fb_leads/qualified/sales отбрасываются).
+function effCols(){ const c = (customCols && customCols.length) ? customCols : DEFAULT_COLS; return c.filter(function(k){ return ALL_METRICS.indexOf(k) >= 0; }); }
+
+function computeTotals(rows){
+  const t = {spend_usd:0,spend_kzt:0,impressions:0,clicks:0,fb_leads:0,tt_leads:0,site_leads:0,wa_conv:0,v_plays:0,v_thru:0,v_p25:0,v_p50:0,v_p75:0,v_p100:0,conversations:0,qualified:0,sales:0,revenue:0,crm_leads:0};
+  rows.forEach(a=>{ for(const k in t) t[k]+=Number(a[k])||0; });
+  t.ctr  = t.impressions ? t.clicks/t.impressions*100 : 0;
+  t.cpc  = t.clicks ? t.spend_kzt/t.clicks : 0;
+  t.cpm  = t.impressions ? t.spend_kzt/t.impressions*1000 : 0;
+  t.cpl  = t.fb_leads ? t.spend_kzt/t.fb_leads : 0;
+  t.cpl_qual = t.qualified ? t.spend_kzt/t.qualified : 0;
+  t.hook = t.impressions ? t.v_plays/t.impressions*100 : 0;
+  t.hold = t.v_p25 ? t.v_p100/t.v_p25*100 : 0;
+  t.romi = t.spend_kzt ? (t.revenue-t.spend_kzt)/t.spend_kzt*100 : 0;
+  return t;
+}
+
+// фильтр по источнику: FB/TikTok — платформа; Сайт/WhatsApp — назначение (по бейджу).
+// «Сайт» = всё с бейджем «Сайт» (FB-сайт + TikTok, у обоих destination=сайт).
+function srcMatch(r){
+  if(!SRC) return true;
+  if(r.cluster==='crm_noattr') return false; // «Без метки» — только в «Все», вне source-фильтров
+  if(SRC==='fb') return r.platform!=='tiktok';
+  if(SRC==='tiktok') return r.platform==='tiktok';
+  if(SRC==='site') return r.cluster==='site' || r.cluster==='tiktok';
+  if(SRC==='whatsapp') return r.cluster==='whatsapp';
+  return true;
+}
+function visibleRows(){ return ALL_ROWS.filter(r=> !CAMP_OFF.has(campKey(r)) && srcMatch(r)); }
+
+// Пункты фильтра: обычные кампании + ОДИН пункт на все IG-бусты + «без метки/остатки» (если есть).
+function campEntries(){
+  const out = [];
+  ALL_CAMPS.forEach(function(c){ if(!IG_RE.test(c)) out.push({key:c, lab:c}); });
+  const ig = ALL_CAMPS.filter(function(c){ return IG_RE.test(c); });
+  if(ig.length) out.push({key:'__ig__', lab:L(UI.ig_group), sub:unit(ig.length,'camp')});
+  if(ALL_ROWS.some(function(r){ return campKey(r)==='__other__'; })) out.push({key:'__other__', lab:L(UI.other_group)});
+  return out;
+}
+function buildCampFilter(){
+  const list = document.getElementById('camplist');
+  if(!list) return;
+  const ents = campEntries();
+  list.innerHTML = ents.map(function(e){
+    return '<label class="ms-it"><input type="checkbox" data-k="'+esc(e.key)+'"'+(CAMP_OFF.has(e.key)?'':' checked')+'>'
+      + '<span>'+esc(e.lab)+'</span>' + (e.sub?'<span class="ms-sub">'+esc(e.sub)+'</span>':'') + '</label>';
+  }).join('');
+  syncCampLabel(ents.length);
+}
+function syncCampLabel(total){
+  if(total==null) total = campEntries().length;
+  const lab = document.getElementById('campbtnlab');
+  if(!lab) return;
+  lab.textContent = CAMP_OFF.size
+    ? L(UI.camps_n).replace('{n}', total - CAMP_OFF.size).replace('{m}', total)
+    : L(UI.all_camps);
+}
+
+let EXPANDED = new Set();  // ключи раскрытых узлов: 'c:'+id (кампания), 'a:'+id (группа)
+
+function plural(n,one,few,many){ const a=n%10,b=n%100; if(a===1&&b!==11) return one; if(a>=2&&a<=4&&(b<10||b>=20)) return few; return many; }
+
+// строим дерево кампания → группа объявлений → объявление, агрегируя метрики снизу вверх
+// Сортировка по клику на заголовок. Применяется на ВСЕХ уровнях дерева (кампании → группы →
+// объявления) и внутри секций «Активные»/«На паузе».
+let SORT = { key:'spend_kzt', dir:-1 };  // по умолчанию как было: траты по убыванию
+
+// Значение для сортировки. «Не квал» и «% квала» на строке не хранятся (это производные
+// формулы рендера) — считаем их здесь. null = данных нет (в таблице прочерк) → такие строки
+// всегда уезжают вниз, в любом направлении: «—» не должен притворяться самым дешёвым.
+function sortVal(r,k){
+  const leads = Number(r.crm_leads)||0, qual = Number(r.qualified)||0;
+  if(k==='not_qual')  return leads ? Math.max(0, leads-qual) : null;
+  if(k==='qual_rate') return leads ? qual/leads*100 : null;
+  if(k==='cpl_qual')  return (qual && Number(r.cpl_qual)) ? Number(r.cpl_qual) : null;
+  const v = Number(r[k]);
+  return isFinite(v) ? v : null;
+}
+function cmpRows(a,b){
+  const x = sortVal(a, SORT.key), y = sortVal(b, SORT.key);
+  if(x===null && y===null) return 0;
+  if(x===null) return 1;
+  if(y===null) return -1;
+  return (x-y)*SORT.dir;
+}
+
+function buildTree(rows){
+  const camps = new Map();
+  rows.forEach(r=>{
+    const ck = String(r.campaign_id || r.campaign || '—');
+    const ak = String(r.adset_id || r.adset || '—');
+    if(!camps.has(ck)) camps.set(ck,{id:ck,name:r.campaign||r.campaign_id||'—',adsets:new Map()});
+    const c = camps.get(ck);
+    if(!c.adsets.has(ak)) c.adsets.set(ak,{id:ck+'|'+ak,name:r.adset||r.adset_id||'—',ads:[]});
+    c.adsets.get(ak).ads.push(r);
+  });
+  const byNode = (x,y)=>cmpRows(x.agg||x, y.agg||y); // узлы дерева сортируем по их агрегату
+  const tree = [];
+  camps.forEach(c=>{
+    const adsets = [];
+    c.adsets.forEach(a=>{
+      const agg = computeTotals(a.ads);
+      agg.platform = a.ads[0] ? a.ads[0].platform : 'fb'; // '' у служебных строк не подменяем на 'fb' (иначе «Без метки» получает FB-бейдж)
+      agg.cluster = (a.ads[0] && a.ads[0].cluster) || 'other';
+      // Прокидываем реальные FB-id из нижних строк — нужны для лукапа статуса на уровне адсета/кампании.
+      agg.campaign_id = (a.ads[0] && a.ads[0].campaign_id) || '';
+      agg.adset_id = (a.ads[0] && a.ads[0].adset_id) || '';
+      agg.account_id = (a.ads[0] && a.ads[0].account_id) || '';       // мульти-каб: кабинет группы
+      agg.account_name = (a.ads[0] && a.ads[0].account_name) || '';
+      adsets.push({id:a.id,name:a.name,ads:a.ads.slice().sort(cmpRows),agg:agg});
+    });
+    adsets.sort(byNode);
+    const cagg = computeTotals(adsets.map(a=>a.agg));
+    cagg.platform = adsets[0] ? adsets[0].agg.platform : 'fb'; // см. выше: не подменяем пустую платформу
+    cagg.cluster = (adsets[0] && adsets[0].agg.cluster) || 'other';
+    cagg.campaign_id = (adsets[0] && adsets[0].agg.campaign_id) || '';
+    cagg.account_id = (adsets[0] && adsets[0].agg.account_id) || '';   // мульти-каб: кабинет кампании
+    cagg.account_name = (adsets[0] && adsets[0].agg.account_name) || '';
+    tree.push({id:c.id,name:c.name,adsets,agg:cagg});
+  });
+  tree.sort(byNode);
+  return tree;
+}
+
+// Кеш креативов (ad_id → {thumb,video,title,...} | 'none' | 'loading'). Миниатюры на строках объявлений.
+const CREATIVES = {};
+function crThumbInner(adId){
+  const c = CREATIVES[adId];
+  if(c && typeof c==='object'){
+    if(c.thumb||c.image) return '<img src="'+esc(c.thumb||c.image)+'" alt="">'+(c.video?'<span class="play">▶</span>':'');
+    return c.video ? '<span class="play" style="position:static;background:none">▶</span>' : '🖼';
+  }
+  if(c==='none') return '🖼';
+  return ''; // ещё грузится (пульс через класс ld)
+}
+function updateThumb(id){
+  const nodes = document.querySelectorAll('.crthumb[data-cr="'+id+'"]');
+  nodes.forEach(n=>{ n.classList.remove('ld'); n.innerHTML = crThumbInner(id); });
+}
+function applyCreatives(res, ids, isTt){
+  const data = (res && res.ok && res.data) ? res.data : {};
+  ids.forEach(id=>{ const key = isTt ? id.slice(3) : id; const c = data[key];
+    CREATIVES[id] = (c && (c.thumb||c.video||c.title||c.image||c.body)) ? c : 'none'; updateThumb(id); });
+}
+function markNone(ids){ ids.forEach(id=>{ CREATIVES[id]='none'; updateThumb(id); }); }
+// Ленивая подгрузка миниатюр видимых объявлений (батч по платформе). Вызывается после render.
+function loadCreativeThumbs(){
+  const fb=[], tt=[];
+  Array.prototype.slice.call(document.querySelectorAll('.crthumb[data-cr]')).forEach(n=>{
+    const id=n.dataset.cr; if(CREATIVES[id]!==undefined) return; CREATIVES[id]='loading';
+    (n.dataset.plat==='tiktok'?tt:fb).push(id);
+  });
+  if(fb.length){
+    google.script.run.withSuccessHandler(function(res){ applyCreatives(res, fb, false); })
+      .withFailureHandler(function(){ markNone(fb); }).getCreatives(fb);
+  }
+  if(tt.length){
+    const real = tt.map(id=>id.slice(3)); // убрать префикс tt_
+    google.script.run.withSuccessHandler(function(res){ applyCreatives(res, tt, true); })
+      .withFailureHandler(function(){ markNone(tt); }).getTiktokCreatives(real);
+  }
+}
+
+// Статус доставки (FB effective_status) на уровне сущности строки. Бинарно как просил клиент
+// (активна/не активна) + отдельный красный кейс «отклонена» (модерация зарубила → бюджет молча не
+// сливается). Цвет+иконка+текст (WCAG 1.4.1). Точный статус — в тултипе (progressive disclosure).
+const ST_LBL = {
+  on:  {kk:'Белсенді',      ru:'Активна'},
+  off: {kk:'Белсенді емес', ru:'Не активна'},
+  rej: {kk:'Қабылданбады',  ru:'Отклонена'}
+};
+const ST_TIP = {
+  ACTIVE:{kk:'Белсенді, айналымда',ru:'Активна, крутится'}, PAUSED:{kk:'Тоқтатылған',ru:'На паузе'},
+  CAMPAIGN_PAUSED:{kk:'Науқан тоқтатылған',ru:'Пауза кампании'}, ADSET_PAUSED:{kk:'Топ тоқтатылған',ru:'Пауза группы'},
+  ARCHIVED:{kk:'Мұрағатта',ru:'В архиве'}, DELETED:{kk:'Жойылған',ru:'Удалено'},
+  PENDING_REVIEW:{kk:'Модерацияда',ru:'На модерации'}, IN_PROCESS:{kk:'Өңделуде',ru:'Обрабатывается'},
+  PREAPPROVED:{kk:'Алдын ала мақұлданған',ru:'Предодобрено'}, PENDING_BILLING_INFO:{kk:'Төлем деректері қажет',ru:'Нужны платёжные данные'},
+  DISAPPROVED:{kk:'Модерация қабылдамады',ru:'Отклонено модерацией'}, WITH_ISSUES:{kk:'Мәселелер бар',ru:'Есть проблемы'},
+  AD_ACCOUNT_DISABLED:{kk:'Аккаунт бұғатталған',ru:'Аккаунт заблокирован'}
+};
+function statusBadge(depth, d){
+  const map = depth===0 ? STATUSES.campaigns : depth===1 ? STATUSES.adsets : STATUSES.ads;
+  const id  = depth===0 ? d.campaign_id : depth===1 ? d.adset_id : d.ad_id;
+  const raw = (map||{})[id];
+  const chip = (kind, tip) => '<span class="st st-'+kind+'" title="'+esc(tip)+'">'+L(ST_LBL[kind])+'</span>';
+  if(raw){
+    const kind = raw==='ACTIVE' ? 'on'
+               : (raw==='DISAPPROVED'||raw==='WITH_ISSUES'||raw==='AD_ACCOUNT_DISABLED') ? 'rej'
+               : 'off';
+    return chip(kind, L(ST_TIP[raw]||{kk:raw,ru:raw}));
+  }
+  // Статуса нет: FB отдаёт в дефолтном списке НЕ-архивные — значит реальный FB-id, которого нет
+  // в карте, = архив/остановлено → «Не активна». TikTok/сентинелы (другой platform/нечисловой id/
+  // карта не загрузилась) — без бейджа, чтобы не врать.
+  const haveData = map && Object.keys(map).length;
+  if(haveData && d.platform==='fb' && /^\d+$/.test(String(id||'')))
+    return chip('off', L({kk:'Мұрағат/тоқтатылған', ru:'Архив/остановлено'}));
+  return '';
+}
+// Кампания «активна»? (для разбивки на кластеры). ACTIVE → вверх; пауза/архив/«без метки» → вниз;
+// TikTok/неизвестный статус — не прячем (вверх), т.к. трата в периоде была.
+function campActive(agg){
+  if(agg.cluster === 'crm_noattr') return false;
+  const raw = (STATUSES.campaigns||{})[agg.campaign_id];
+  if(raw) return raw === 'ACTIVE';
+  if(agg.platform==='fb' && /^\d+$/.test(String(agg.campaign_id||''))) return false; // архив FB → вниз
+  return true;
+}
+function nodeRow(v,d,name,depth,key,expanded,sub){
+  if(name==='TT_CRM_NOIMP') name = L(UI.tt_crm_noimp); // серверный сентинел → локализованное имя
+  if(name==='QUIZ_NOIMP') name = L(UI.quiz_noimp);
+  if(name==='WA_NOIMP') name = L(UI.wa_noimp);
+  if(name==='TT_NOAD') name = L(UI.noad_tt);   // источник есть, объявление не сматчено
+  if(name==='FB_NOAD') name = L(UI.noad_fb);
+  if(name==='WA_NOAD') name = L(UI.noad_wa);
+  if(name==='CRM_NOATTR') name = L(UI.crm_noattr);
+  const pad = 8 + depth*18;
+  const cls = depth===0?'lvl-c':depth===1?'lvl-a':'lvl-ad';
+  const caret = '<span class="caret">'+(key?(expanded?'▾':'▸'):'')+'</span>';
+  const tcls = 'tname'+(key?' exp':'');
+  const plat = (depth===0 && d.platform) ? '<span class="plat plat-'+d.platform+'">'+(d.platform==='tiktok'?'TikTok':'FB')+'</span>' : '';
+  const destL = (depth===0) ? ({whatsapp:'WhatsApp',site:'Сайт',tiktok:'Сайт'}[d.cluster]||'') : '';
+  const dest = destL ? '<span class="dest dest-'+(d.cluster==='whatsapp'?'wa':'site')+'">'+destL+'</span>' : '';
+  // inline-миниатюра креатива на строке объявления (FB и TikTok) — как в FB Ads Manager
+  const isAdCr = depth===2 && (
+    (d.platform==='fb' && /^\d+$/.test(String(d.ad_id||''))) ||
+    (d.platform==='tiktok' && String(d.ad_id||'').indexOf('tt_')===0)
+  );
+  const thumb = isAdCr
+    ? '<span class="crthumb'+(CREATIVES[d.ad_id]?'':' ld')+'" data-cr="'+esc(d.ad_id)+'" data-plat="'+d.platform+'" data-crname="'+esc(name)+'" title="'+esc(L(UI.cr_open))+'">'+crThumbInner(d.ad_id)+'</span>'
+    : '';
+  const st = statusBadge(depth, d);
+  const first = '<td class="'+tcls+'"'+(key?' data-exp="'+esc(key)+'"':'')+' style="padding-left:'+pad+'px">'
+    + caret + thumb + '<span>'+esc(name)+'</span>' + st + plat + dest + (sub?'<span class="cnt">'+sub+'</span>':'') + '</td>';
+  return '<tr class="'+cls+'">'+first+v.cols.map(k=>'<td>'+M[k].f(d[k],d)+'</td>').join('')+'</tr>';
+}
+
+// Разбивка по источникам (amoCRM 1:1): заявки/квал/продажи по каждому каналу — три строки.
+// Свёрнута по умолчанию; клик по заголовку разворачивает/скрывает (состояние в localStorage).
+// «Без метки» помечено красным (источник не проставлен в CRM) и кликабельно → список сделок.
+let crmExpanded = false;
+try { crmExpanded = localStorage.getItem('crmBreakOpen') === '1'; } catch(e){}
+function renderCrmBreak(CR){
+  const el = document.getElementById('crmbreak'); if(!el) return;
+  const bs = CR.bySource||{};
+  const g = (s,m)=> (bs[s] && bs[s][m]) || 0;
+  const noMark = L({kk:'белгісіз',ru:'без метки'});
+  const attr = (m)=> g('facebook',m)+g('tiktok',m)+g('whatsapp',m); // только с рекламы
+  const line = (m,total,showUntag)=> '<b>Facebook</b> '+g('facebook',m)+' · <b>TikTok</b> '+g('tiktok',m)
+    + ' · <b>WhatsApp</b> '+g('whatsapp',m)
+    + (showUntag ? ' · <span style="color:#c0392b">'+noMark+' '+g('untagged',m)+'</span>' : '')
+    + ' · '+L({kk:'барлығы',ru:'всего'})+' <b>'+total+'</b>';
+  // «Не квал» = заявки − квал по каждому источнику (в работе / отвал до квала). Даёт наглядную
+  // разницу «сколько пришло vs сколько дошло до квала», в т.ч. по WhatsApp.
+  const nq = (s)=> Math.max(0, g(s,'leads')-g(s,'qualified'));
+  const lineNQ = '<b>Facebook</b> '+nq('facebook')+' · <b>TikTok</b> '+nq('tiktok')
+    + ' · <b>WhatsApp</b> '+nq('whatsapp')
+    + ' · <span style="color:#c0392b">'+noMark+' '+nq('untagged')+'</span>'
+    + ' · '+L({kk:'барлығы',ru:'всего'})+' <b>'+Math.max(0,(CR.total||0)-(CR.qualified||0))+'</b>';
+  // Заявки/квал/продажи — весь amoCRM (без метки помечено красным). Продажи тоже показываем с «без метки»,
+  // чтобы «всего» совпадало с CR.won и с KPI дашборда → клиент сверяет с amoCRM без расхождений.
+  const content = L({kk:'Өтінімдер',ru:'Заявки'})+': '+line('leads',CR.total||0,true)+'<br>'
+    + L(M.not_qual.lab)+': '+lineNQ+'<br>'
+    + L(M.qualified.lab)+': '+line('qualified',CR.qualified||0,true)+'<br>'
+    + L(M.sales.lab)+': '+line('won',CR.won||0,true)
+    + (g('untagged','leads')>0 ? '<br><a href="#" id="untagLink" style="color:#c0392b;font-weight:600">⚠ '+L({kk:'Белгісіз мәмілелерді көрсету (CRM-де көз белгіленбеген)',ru:'Показать сделки без метки (источник не проставлен в CRM)'})+'</a>' : '');
+  const caret = crmExpanded ? '▾' : '▸';
+  el.innerHTML = '<a href="#" id="crmToggle" style="color:inherit;text-decoration:none;font-weight:600">'+caret+' '
+    + L({kk:'Дереккөздер бойынша (amoCRM салыстыру)',ru:'Разбивка по источникам (сверка с amoCRM)'})+'</a>'
+    + '<div id="crmContent" style="margin-top:6px;'+(crmExpanded?'':'display:none')+'">'+content+'</div>';
+  document.getElementById('crmToggle').onclick = function(e){
+    e.preventDefault();
+    crmExpanded = !crmExpanded;
+    try { localStorage.setItem('crmBreakOpen', crmExpanded?'1':'0'); } catch(err){}
+    renderCrmBreak(CR);
+  };
+  const lk = document.getElementById('untagLink');
+  if(lk) lk.onclick = function(e){
+    e.preventDefault();
+    const from = document.getElementById('from').value, to = document.getElementById('to').value;
+    lk.textContent = '⏳ '+L(UI.loading);
+    google.script.run.withSuccessHandler(showUntaggedModal).withFailureHandler(function(){ renderCrmBreak(window.CRM||{}); }).getUntaggedDeals(from, to);
+  };
+}
+
+// Модалка со списком сделок «без метки» (со ссылками в amoCRM для дозаполнения UTM).
+function showUntaggedModal(res){
+  const deals = (res && res.deals) || [];
+  const base = (res && res.amoBase) || '';
+  const rowsHtml = deals.map(function(d){
+    const idCell = base ? '<a href="'+base+encodeURIComponent(d.amoLeadId)+'" target="_blank" rel="noopener">#'+esc(d.amoLeadId)+'</a>' : '#'+esc(d.amoLeadId);
+    const flags = (d.won?'💰 ':'') + (d.qualified?'✔':'');
+    return '<tr><td style="padding:3px 10px 3px 0">'+idCell+'</td><td style="padding:3px 10px 3px 0">'+esc(d.name||'')+'</td><td style="padding:3px 10px 3px 0;white-space:nowrap">'+esc(d.day||'')+'</td><td style="padding:3px 0">'+flags+'</td></tr>';
+  }).join('');
+  const m = document.getElementById('crModal');
+  m.innerHTML = '<div class="cr-overlay" id="crOverlay"><div class="cr-modal" role="dialog" aria-modal="true">'
+    + '<h3>'+L({kk:'Белгісіз мәмілелер',ru:'Сделки без метки'})+' ('+deals.length+')</h3>'
+    + '<div style="font-size:12px;opacity:.75;margin-bottom:10px">'+L({kk:'amoCRM-де көзі белгіленбеген. Жарнамаға байлану үшін осы мәмілелерге UTM/арнаны толтырыңыз.',ru:'Источник не проставлен в amoCRM. Заполните UTM/канал у этих сделок, чтобы они привязались к рекламе.'})+'</div>'
+    + '<div style="max-height:60vh;overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><tbody>'+rowsHtml+'</tbody></table></div>'
+    + '<div class="cr-actions" style="margin-top:12px"><button class="cr-close" id="crClose">'+L(UI.cr_close)+'</button></div></div></div>';
+  document.getElementById('crClose').onclick = closeCreative;
+  document.getElementById('crOverlay').onclick = function(e){ if(e.target && e.target.id==='crOverlay') closeCreative(); };
+  document.addEventListener('keydown', crEsc);        // закрытие по Esc (как в модалке креатива)
+  document.getElementById('crClose').focus();          // фокус на кнопку закрытия (a11y)
+}
+
+// Строка состояния/биллинга рекламных кабинетов. FB account_status / TikTok advertiser.status →
+// локализованный ярлык + цвет. Зелёный=ок, жёлтый=требует внимания (оплата/проверка), красный=проблема.
+const FB_ACC = {
+  1:{t:{kk:'Белсенді',ru:'Активен'},k:'on'}, 2:{t:{kk:'Өшірілген',ru:'Отключён'},k:'rej'},
+  3:{t:{kk:'Қарыз бар',ru:'Задолженность'},k:'warn'}, 7:{t:{kk:'Тәуекел тексерісі',ru:'Проверка рисков'},k:'warn'},
+  8:{t:{kk:'Төлем күтілуде',ru:'Ожидает оплаты'},k:'warn'}, 9:{t:{kk:'Жеңілдік кезеңі — төлеңіз',ru:'Льготный период — оплатите'},k:'warn'},
+  100:{t:{kk:'Жабылуда',ru:'Закрывается'},k:'rej'}, 101:{t:{kk:'Жабық',ru:'Закрыт'},k:'rej'}
+};
+const TT_ACC = {
+  STATUS_ENABLE:{t:{kk:'Белсенді',ru:'Активен'},k:'on'}, STATUS_DISABLE:{t:{kk:'Өшірілген',ru:'Отключён'},k:'rej'},
+  STATUS_LIMIT:{t:{kk:'Шектелген',ru:'Ограничен'},k:'warn'}, STATUS_PUNISH:{t:{kk:'Бұғатталған',ru:'Заблокирован'},k:'rej'}
+};
+function renderAccounts(acc){
+  const box = document.getElementById('accts');
+  if(!box) return;
+  const chips = [];
+  ((acc&&acc.fb)||[]).forEach(function(a){
+    const m = FB_ACC[a.status] || {t:{kk:'код '+a.status,ru:'код '+a.status},k:'off'};
+    const nm = (acc.fb.length>1 && a.name) ? ' '+esc(a.name) : '';
+    chips.push('<span class="acc acc-'+m.k+'" title="account_status='+a.status+(a.disableReason?(' · disable_reason='+a.disableReason):'')+'">FB'+nm+': '+L(m.t)+'</span>');
+  });
+  const tt = acc && acc.tiktok;
+  if(tt && tt.status){
+    const m = TT_ACC[tt.status] || (/PENDING/.test(tt.status) ? {t:{kk:'Тексерісте',ru:'На проверке'},k:'warn'} : {t:{kk:tt.status,ru:tt.status},k:'off'});
+    chips.push('<span class="acc acc-'+m.k+'" title="'+esc(tt.status)+'">TikTok: '+L(m.t)+'</span>');
+  }
+  if(!chips.length){ box.style.display='none'; return; }
+  box.innerHTML = '<span class="acc-lab">'+L({kk:'Кабинеттер:',ru:'Кабинеты:'})+'</span>' + chips.join('');
+  box.style.display='';
+}
+
+function render(){
+  renderAccounts(ACCOUNTS);
+  const vCols = effCols();
+  const vNode = { cols: vCols };
+  const rows = visibleRows();
+  // KPI И ИТОГО — из отфильтрованных строк (visibleRows): переключил WhatsApp/TikTok/FB → карты
+  // показывают цифры этого источника. Строки несут per-ad крал/продажи из CRM, поэтому всё
+  // консистентно (спенд, заявки, квал, продажи, ROMI — один и тот же фильтрованный срез).
+  const t = computeTotals(rows);
+  const CR = window.CRM || {total:0,qualified:0,won:0,revenue:0,bySource:{}};
+  t.cpl_crm  = t.crm_leads ? t.spend_kzt/t.crm_leads : 0; // computeTotals уже даёт cpl_qual/romi/cpc/cpm
+  t.cpl_sale = t.sales ? t.spend_kzt/t.sales : 0;         // окупаемость по косту (выручки в amo нет)
+
+  document.getElementById('kpis').innerHTML = KPI_CARDS.map(k=>
+    '<div class="card"><div class="lab" title="'+esc(L(M[k].hint))+'">'+L(M[k].lab)+(M[k].cur?' '+symbol():'')+'</div><div class="val">'+M[k].f(t[k],t)+'</div></div>').join('');
+
+  renderCrmBreak(CR);
+
+  const thead = document.getElementById('thead');
+  thead.innerHTML = '<tr><th>'+L(UI.tree_head)+'</th>'+
+    vCols.map(function(k){
+      const on = SORT.key===k;
+      const arrow = on ? (SORT.dir>0?' ↑':' ↓') : '';
+      return '<th class="sortable'+(on?' sorted':'')+'" data-sort="'+k+'" title="'+esc(L(M[k].hint))+'">'
+        + L(M[k].lab) + (M[k].cur?' '+symbol():'') + arrow + '</th>';
+    }).join('')+'</tr>';
+  // Клик по заголовку: новая колонка → от меньшего к большему; повторный клик → разворот.
+  thead.onclick = function(e){
+    const th = e.target.closest('th[data-sort]');
+    if(!th) return;
+    const k = th.getAttribute('data-sort');
+    if(SORT.key===k) SORT.dir = -SORT.dir;
+    else { SORT.key = k; SORT.dir = 1; }
+    render();
+  };
+
+  const colspan = vCols.length+1;
+  const body = document.getElementById('body');
+  if(!rows.length){ body.innerHTML='<tr><td colspan="'+colspan+'" class="state">'+L(UI.nodata)+'</td></tr>'; return; }
+
+  const tree = buildTree(rows);
+  const SYNTH = ['QUIZ_NOIMP','TT_CRM_NOIMP','WA_NOIMP','TT_NOAD','FB_NOAD','WA_NOAD']; // служебные строки, не реальные объявления
+  const realAds = rows.filter(function(r){ return r.campaign_id!=='crm_noattr' && SYNTH.indexOf(r.ad_name) < 0; }).length;
+  let html = '<tr class="total"><td>'+L(UI.total)+' · '+unit(tree.length,'camp')+' · '+unit(realAds,'ad')+'</td>'+
+    vCols.map(k=>'<td>'+M[k].f(t[k],t)+'</td>').join('')+'</tr>';
+  // Рендер одной кампании (+ раскрытые адсеты/объявления).
+  const renderCamp = function(c){
+    let s = '';
+    const cKey='c:'+c.id, cExp=EXPANDED.has(cKey);
+    s += nodeRow(vNode,c.agg,c.name,0,cKey,cExp,unit(c.adsets.length,'group'));
+    if(cExp) c.adsets.forEach(function(a){
+      const aKey='a:'+a.id, aExp=EXPANDED.has(aKey);
+      s += nodeRow(vNode,a.agg,a.name,1,aKey,aExp,unit(a.ads.length,'ad'));
+      if(aExp) a.ads.forEach(function(ad){ s += nodeRow(vNode,ad,ad.ad_name,2,null,false,''); });
+    });
+    return s;
+  };
+  const grpHdr = function(kind,label,n){ return '<tr class="grp-hdr grp-'+kind+'"><td colspan="'+colspan+'">'+label+' · '+n+'</td></tr>'; };
+  // Два кластера внутри набора кампаний: активные вверху, пауза — отдельной секцией.
+  const renderActivePaused = function(camps){
+    let s = '';
+    const activeC = camps.filter(function(c){ return campActive(c.agg); });
+    const pausedC = camps.filter(function(c){ return !campActive(c.agg); });
+    if(pausedC.length && activeC.length){
+      s += grpHdr('on',  L({kk:'🟢 Белсенді науқандар', ru:'🟢 Активные кампании'}), activeC.length);
+      activeC.forEach(function(c){ s += renderCamp(c); });
+      s += grpHdr('off', L({kk:'⏸ Тоқтатылған / белсенді емес', ru:'⏸ На паузе · неактивные'}), pausedC.length);
+      pausedC.forEach(function(c){ s += renderCamp(c); });
+    } else {
+      camps.forEach(function(c){ s += renderCamp(c); });
+    }
+    return s;
+  };
+  // Мульти-каб: если у клиента ≥2 разных рекламных кабинета — группируем кампании ПО КАБИНЕТУ
+  // (кабинет как верхний кластер), с пер-кабинетными тоталами в заголовке. 1 каб → без секций
+  // кабинетов (ноль лишнего). Внутри кабинета — обычные активные/пауза.
+  const accHdr = function(nm, camps, accKey){
+    const at = computeTotals(camps.map(function(c){ return c.agg; }));
+    // F7: заявки/квал шапки кабинета — из АВТОРИТЕТНОГО crm.byAccount (сервер разрезал CRM по кабинету
+    // через ad→account карту), а не суммой отрисованных строк: reconcile-строки без account_id иначе
+    // занижали шапку, а остаток пух в «без кабинета». spend берём из строк (корректно тегирован по кабу).
+    const ba = (window.CRM && window.CRM.byAccount && window.CRM.byAccount[accKey]) || null;
+    const leads = ba ? (Number(ba.leads)||0) : at.crm_leads;
+    const qual  = ba ? (Number(ba.qualified)||0) : at.qualified;
+    return '<tr class="grp-hdr grp-acc"><td colspan="'+colspan+'">📁 ' + esc(nm)
+      + ' · ' + fmt(at.spend_kzt) + ' ' + symbol()
+      + ' · ' + L({kk:'өтінім',ru:'заявок'}) + ' ' + fmt(leads)
+      + ' · ' + L(M.qualified.lab) + ' ' + fmt(qual) + '</td></tr>';
+  };
+  const accIds = Array.from(new Set(tree.map(function(c){ return c.agg.account_id || ''; }).filter(Boolean)));
+  if(accIds.length >= 2){
+    const byAcc = new Map();
+    const noAcc = []; // TikTok (другая платформа) + служебные строки — у них нет FB-кабинета
+    tree.forEach(function(c){ const k = c.agg.account_id || ''; if(k){ if(!byAcc.has(k)) byAcc.set(k, []); byAcc.get(k).push(c); } else noAcc.push(c); });
+    Array.from(byAcc.entries())
+      .sort(function(a,b){ return computeTotals(b[1].map(function(c){return c.agg;})).spend_kzt - computeTotals(a[1].map(function(c){return c.agg;})).spend_kzt; })
+      .forEach(function(entry){
+        const nm = (entry[1][0] && entry[1][0].agg.account_name) || entry[0];
+        html += accHdr(nm, entry[1], entry[0]);
+        html += renderActivePaused(entry[1]);
+      });
+    if(noAcc.length){
+      html += accHdr(L({kk:'TikTok / кабинетсіз', ru:'TikTok / без кабинета'}), noAcc, '');
+      html += renderActivePaused(noAcc);
+    }
+  } else {
+    html += renderActivePaused(tree);
+  }
+  body.innerHTML = html;
+  if(window.__tblSwipeUpd) window.__tblSwipeUpd(); // ширина таблицы изменилась → пересчитать edge-fade
+  loadCreativeThumbs();
+}
+
+function setRange(d){
+  // Всё считаем в календарных днях Almaty (не в локальной TZ браузера): раньше пресеты строились
+  // через local getFullYear/getMonth/setDate + iso()=toISOString (UTC) → для Almaty-браузера «месяц»
+  // уезжал на 30 июня и терял текущий день. Якорь — Almaty-дата сегодня, дальше арифметика по UTC-дню.
+  const todayStr = almatyYmd(new Date());              // сегодня по Almaty, YYYY-MM-DD
+  const anchor = new Date(todayStr + 'T00:00:00Z');    // UTC-полночь якоря → арифметика дней без TZ-сдвига
+  let fromStr, toStr = todayStr;
+  if(d==='month'){ fromStr = todayStr.slice(0,8) + '01'; }           // 1-е число текущего месяца Almaty
+  else if(d==='1'){ anchor.setUTCDate(anchor.getUTCDate()-1); fromStr = toStr = iso(anchor); } // вчера
+  else { anchor.setUTCDate(anchor.getUTCDate() - Number(d)); fromStr = iso(anchor); }           // N дней назад
+  document.getElementById('from').value = fromStr;
+  document.getElementById('to').value = toStr;
+}
+
+// Понятные состояния ошибок: что случилось (title) + что делать (hint) + можно ли повторить.
+const ERR = {
+  server:    {ico:'📡', title:{kk:'Талдау сервері жауап бермей тұр', ru:'Сервер аналитики не отвечает'},
+              hint:{kk:'Интернет байланысын тексеріп, «Қайталау» басыңыз. Өтпесе — әкімшіге хабарласыңыз.', ru:'Проверьте интернет и нажмите «Повторить». Если не проходит — сообщите администратору.'}, retry:true},
+  auth:      {ico:'🔒', title:{kk:'Деректерге қол жеткізу жоқ', ru:'Нет доступа к данным'},
+              hint:{kk:'Кіру кілті жарамсыз немесе тоқтатылған. Әкімшіге хабарласыңыз.', ru:'Ключ доступа недействителен или отозван. Обратитесь к администратору.'}, retry:false},
+  ratelimit: {ico:'⏳', title:{kk:'Тым көп сұраныс', ru:'Слишком много запросов'},
+              hint:{kk:'Бір минут күтіп, «Қайталау» басыңыз.', ru:'Подождите минуту и нажмите «Повторить».'}, retry:true},
+  generic:   {ico:'⚠️', title:{kk:'Дерек жүктелмеді', ru:'Не удалось загрузить данные'},
+              hint:{kk:'«Қайталау» басып көріңіз. Қайталанса — әкімшіге хабарласыңыз.', ru:'Попробуйте «Повторить». Если повторяется — сообщите администратору.'}, retry:true},
+};
+function hideError(){ const e=document.getElementById('errstate'); if(e) e.style.display='none'; }
+function showError(kind, tech){
+  const d = ERR[kind] || ERR.generic;
+  ['kpis','mainTbl','apiwarn'].forEach(function(id){ const el=document.getElementById(id); if(el) el.style.display='none'; });
+  const e = document.getElementById('errstate');
+  e.innerHTML = '<div class="errbox-ico">'+d.ico+'</div>'
+    + '<div class="errbox-title">'+esc(L(d.title))+'</div>'
+    + '<div class="errbox-hint">'+esc(L(d.hint))+'</div>'
+    + (d.retry ? '<button class="btn" style="margin-top:14px" onclick="load()">'+L(UI.retry)+'</button>' : '')
+    + (tech ? '<details class="errbox-tech"><summary>'+esc(L(UI.tech_detail))+'</summary><code>'+esc(String(tech))+'</code></details>' : '');
+  e.style.display = '';
+  document.getElementById('updated').textContent = L(UI.error);
+}
+
+function load(){
+  const from = document.getElementById('from').value;
+  const to = document.getElementById('to').value;
+  if(!from || !to){ return; }
+  hideError();
+  document.getElementById('mainTbl').style.display = ''; // вернуть таблицу для индикатора загрузки (после ошибки)
+  document.getElementById('body').innerHTML = '<tr><td class="state">'+L(UI.loading)+'</td></tr>';
+  document.getElementById('updated').textContent = L(UI.loading_pill);
+  google.script.run
+    .withSuccessHandler(function(res){
+      if(!res || !res.ok){ showError((res && res.errorClass) || 'generic', res && res.error); return; }
+      // Сервер поднят, но всё легло (5xx) или нет доступа — показываем понятную ошибку, а не пустоту.
+      if(res.errorClass === 'auth'){ showError('auth'); return; }
+      if(res.errorClass === 'server'){ showError('server'); return; }
+      hideError();
+      ALL_ROWS = res.rows || [];
+      STATUSES = res.statuses || {campaigns:{},adsets:{},ads:{}};
+      ACCOUNTS = res.accounts || {fb:[],tiktok:null};
+      window.CRM = res.crm || {total:0, qualified:0, won:0, revenue:0, bySource:{}};
+      RATE = res.usdToKzt || RATE;
+      // фильтр кампаний (мульти-выбор). Снятые галочки (CAMP_OFF) переживают перезагрузку периода —
+      // клиент снял шум один раз и не переснимает при каждой смене дат.
+      ALL_CAMPS = res.campaigns || [];
+      buildCampFilter();
+      render();
+      // Предупреждение, если какой-то источник не ответил (иначе клиент видит молчаливый $0/0 лидов).
+      const aw = document.getElementById('apiwarn');
+      const down = res.sourcesDown || [];
+      if(res.errorClass === 'ratelimit'){
+        aw.textContent = L(UI.ratelimit_note); aw.style.display = '';
+      } else if(down.length){
+        const NM = {fb:'Facebook', funnel:'WhatsApp', quiz:'Сайт/Квиз', tiktok:'TikTok', classes:'FB-топтар', ttfunnel:'TikTok CRM', crmleads:'CRM-заявки'};
+        aw.textContent = L(UI.api_down) + ': ' + down.map(function(s){return NM[s]||s;}).join(', ') + L(UI.api_down_tail);
+        aw.style.display = '';
+      } else { aw.style.display = 'none'; }
+      document.getElementById('updated').textContent = L(UI.updated) + ' ' + new Date().toLocaleTimeString('ru-RU');
+      const ri = res.rateInfo || {};
+      const rateStr = (res.usdToKzt!=null) ? (Math.round(res.usdToKzt*100)/100) : '—';
+      // FB досчитывает траты задним числом (наблюдали за один день 277 377 → 278 253 по мере
+      // финализации). Помечаем явно, иначе отчёт и дашборд за одни сутки дают разные цифры
+      // и это читается как ошибка. Наши расчёты тут ни при чём — это данные самого Facebook.
+      const tail = L({kk:'. Деректер тікелей Facebook Graph-тан; формуланы көру үшін көрсеткіш атауына апарыңыз. FB шығынды кейін нақтылайды — соңғы күндердің сандары аздап өзгеруі мүмкін.',
+                      ru:'. Данные напрямую из Facebook Graph; наведи на заголовок метрики — формула. FB уточняет траты задним числом — цифры за последние дни могут немного измениться.'});
+      document.getElementById('ratenote').textContent = res.perDayFx
+        ? L({kk:'FB-шығын ($) → ₸ күн бағамы бойынша (ҚР Ұлттық Банкі); кезеңдегі орташа '+rateStr+' ₸/$',
+             ru:'FB-траты ($) → ₸ по курсу дня (Нацбанк РК); средний за период '+rateStr+' ₸/$'}) + tail
+        : (L({kk:'FB-шығын ($) → ₸, бағам ', ru:'FB-траты ($) → ₸ по курсу '}) + rateStr + ' ₸/$ '
+           + (ri.live ? (L({kk:'· тікелей бағам', ru:'· live-курс'})+(ri.at?' ('+ri.at+')':''))
+                      : L({kk:'· қосалқы бағам (live қолжетімсіз)', ru:'· запасной курс (live недоступен)'}))
+           + tail);
+    })
+    .withFailureHandler(function(e){ showError('server', e && (e.message || e)); })
+    .getDashboardData(from, to);
+}
+
+// переключатель языка (ҚАЗ/РУС) — сохраняет выбор и перерисовывает весь UI
+document.querySelectorAll('#langseg button').forEach(b=>b.onclick=()=>{
+  LANG = b.dataset.l;
+  try { localStorage.setItem('lang', LANG); } catch(e){}
+  document.querySelectorAll('#langseg button').forEach(x=>x.classList.toggle('on', x===b));
+  applyStatic(); render();
+});
+document.querySelectorAll('#curseg button').forEach(b=>b.onclick=()=>{
+  CUR = b.dataset.c;
+  document.querySelectorAll('#curseg button').forEach(x=>x.classList.toggle('on', x===b));
+  render();
+});
+// фильтр по источнику (Все/FB/TikTok/Сайт/WhatsApp) — клиентский, без рефетча
+document.querySelectorAll('#srcseg button').forEach(b=>b.onclick=()=>{
+  SRC = b.dataset.s;
+  document.querySelectorAll('#srcseg button').forEach(x=>x.classList.toggle('on', x===b));
+  render();
+});
+// выбор колонок (вид «Эффективность»)
+function buildColPanel(){
+  const cur = effCols();
+  document.getElementById('colpanel').innerHTML = '<div class="colpanel-inner">'
+    + ALL_METRICS.map(k=>'<label class="colchk"><input type="checkbox" data-col="'+k+'"'+(cur.indexOf(k)>=0?' checked':'')+'> '+esc(L(M[k].lab))+(M[k].cur?' '+symbol():'')+'</label>').join('')
+    + '<div class="colpanel-foot"><span class="chip" id="col-reset">'+L(UI.reset)+'</span></div></div>';
+}
+document.getElementById('colbtn').onclick = ()=>{
+  const p = document.getElementById('colpanel');
+  if(p.style.display==='none'){ buildColPanel(); p.style.display=''; } else { p.style.display='none'; }
+};
+document.getElementById('colpanel').addEventListener('change', e=>{
+  if(!e.target.matches('[data-col]')) return;
+  const checked = Array.prototype.slice.call(document.querySelectorAll('#colpanel [data-col]')).filter(x=>x.checked).map(x=>x.dataset.col);
+  customCols = checked.length ? checked : DEFAULT_COLS.slice();
+  try { localStorage.setItem('effCols', JSON.stringify(customCols)); } catch(e){}
+  render();
+});
+document.getElementById('colpanel').addEventListener('click', e=>{
+  if(e.target.id!=='col-reset') return;
+  customCols = null;
+  try { localStorage.removeItem('effCols'); } catch(e){}
+  buildColPanel(); render();
+});
+// Мульти-выбор кампаний: поповер + МГНОВЕННОЕ применение (без «Применить» — данные уже в браузере,
+// computeTotals(visibleRows()) пересчитывает KPI/ИТОГО за <400ms, Doherty; кнопка была бы лишним шагом).
+(function(){
+  const btn = document.getElementById('campbtn'), pop = document.getElementById('camppop');
+  if(!btn || !pop) return;
+  const open = v => { pop.hidden = !v; btn.setAttribute('aria-expanded', v?'true':'false'); };
+  btn.onclick = e => { e.stopPropagation(); open(pop.hidden); };
+  pop.onclick = e => e.stopPropagation();
+  document.addEventListener('click', () => open(false));                        // клик вне — закрыть
+  document.addEventListener('keydown', e => { if(e.key==='Escape') open(false); }); // NN/g #3: путь выхода
+  document.getElementById('camplist').onchange = e => {
+    const k = e.target && e.target.dataset && e.target.dataset.k;
+    if(!k) return;
+    if(e.target.checked) CAMP_OFF.delete(k); else CAMP_OFF.add(k);
+    syncCampLabel(); render();
+  };
+  document.getElementById('campall').onclick = () => { CAMP_OFF.clear(); buildCampFilter(); render(); };
+  document.getElementById('campnone').onclick = () => { campEntries().forEach(e => CAMP_OFF.add(e.key)); buildCampFilter(); render(); };
+})();
+// раскрытие/сворачивание узлов дерева (делегирование — переживает перерисовку)
+function expandDelegate(e){
+  const cr = e.target.closest('.crthumb');
+  if(cr){ e.stopPropagation(); openCreative(cr.dataset.cr, cr.dataset.crname||'', cr.dataset.plat||'fb'); return; }
+  const cell = e.target.closest('[data-exp]');
+  if(!cell) return;
+  const k = cell.getAttribute('data-exp');
+  if(EXPANDED.has(k)) EXPANDED.delete(k); else EXPANDED.add(k);
+  render();
+}
+document.getElementById('body').addEventListener('click', expandDelegate);
+
+// Модалка креатива: картинка/видео + тексты + ссылка «Открыть в Facebook». Доступно: Esc/клик по фону/фокус.
+function closeCreative(){ const m=document.getElementById('crModal'); m.innerHTML=''; document.removeEventListener('keydown', crEsc); }
+function crEsc(e){ if(e.key==='Escape') closeCreative(); }
+// CTA-enum FB/TikTok → человекочитаемая подпись кнопки
+function ctaLabel(cta){
+  if(!cta) return '';
+  const M={LEARN_MORE:'Подробнее',SEE_DETAILS:'Подробнее',SHOP_NOW:'В магазин',SIGN_UP:'Регистрация',SUBSCRIBE:'Подписаться',
+    MESSAGE_PAGE:'Написать',WHATSAPP_MESSAGE:'Написать в WhatsApp',SEND_MESSAGE:'Написать',CONTACT_US:'Связаться',
+    GET_QUOTE:'Узнать цену',APPLY_NOW:'Оставить заявку',BOOK_TRAVEL:'Забронировать',DOWNLOAD:'Скачать',
+    GET_OFFER:'Получить предложение',CALL_NOW:'Позвонить',ORDER_NOW:'Заказать',OPEN_LINK:'Открыть',NO_BUTTON:''};
+  return M[cta] || String(cta).replace(/_/g,' ').toLowerCase().replace(/^./,function(x){return x.toUpperCase();});
+}
+function renderCreativeInModal(c, adName, plat){
+  const media = document.getElementById('crMedia'); if(!media) return;
+  if(!c || typeof c!=='object'){ media.innerHTML='<div class="state">'+L(UI.cr_notfound)+'</div>'; return; }
+  if(c.video){ media.innerHTML='<video controls autoplay playsinline preload="metadata"'+((c.image||c.thumb)?' poster="'+esc(c.image||c.thumb)+'"':'')+' src="'+esc(c.video)+'"></video>'; }
+  else if(c.note==='fb_video_locked'){ media.innerHTML=(c.thumb?'<img class="cr-lowres" alt="" src="'+esc(c.thumb)+'">':'')+'<div class="state">▶ '+L(UI.cr_fbvideo)+'</div>'; }
+  else if(c.image||c.thumb){ media.innerHTML='<img alt="'+esc(adName||L(UI.cr_open))+'" src="'+esc(c.image||c.thumb)+'">'; }
+  else if(c.note==='no_video_permission'){ media.innerHTML='<div class="state">🔒 '+L(UI.cr_ttperm)+'</div>'; }
+  else { media.innerHTML='<div class="state">'+L(UI.cr_noimg)+'</div>'; }
+  const t=document.getElementById('crTxt');
+  if(t){
+    const head = c.title ? '<div class="cr-head">'+esc(c.title)+'</div>' : '';
+    const bodyTxt = [c.body,c.description].filter(Boolean).map(esc).join('\n');
+    const cta = ctaLabel(c.cta); const ctaHtml = cta ? '<div class="cr-cta">'+esc(cta)+'</div>' : '';
+    t.innerHTML = head + bodyTxt + ctaHtml;
+  }
+  const fb = document.getElementById('crFb'); if(!fb) return;
+  const link = c.videoPermalink || c.adsUrl || (c.storyId?('https://www.facebook.com/'+String(c.storyId).replace('_','/posts/')):'');
+  if(link){ fb.href=link; if(plat==='tiktok') fb.textContent=L(UI.cr_opentt); fb.style.visibility='visible'; }
+}
+function openCreative(adId, adName, plat){
+  const m = document.getElementById('crModal');
+  m.innerHTML = '<div class="cr-overlay" id="crOverlay"><div class="cr-modal" role="dialog" aria-modal="true"><h3>'+esc(adName||L(UI.cr_word))+'</h3><div class="cr-media" id="crMedia"><div class="state">'+L(UI.loading)+'</div></div><div class="cr-txt" id="crTxt"></div><div class="cr-actions"><a class="cr-fb" id="crFb" target="_blank" rel="noopener" style="visibility:hidden">'+L(UI.cr_openfb)+'</a><button class="cr-close" id="crClose">'+L(UI.cr_close)+'</button></div></div></div>';
+  document.getElementById('crClose').onclick = closeCreative;
+  document.getElementById('crClose').focus();
+  document.getElementById('crOverlay').onclick = ev=>{ if(ev.target.id==='crOverlay') closeCreative(); };
+  document.addEventListener('keydown', crEsc);
+  const cached = CREATIVES[adId];
+  if(cached && typeof cached==='object'){ renderCreativeInModal(cached, adName, plat); return; }
+  const isTt = plat==='tiktok';
+  const arg = isTt ? [String(adId).slice(3)] : [adId];
+  const handler = function(res){
+    const media = document.getElementById('crMedia'); if(!media) return; // закрыли пока грузилось
+    if(!res || !res.ok){ media.innerHTML='<div class="state err">❌ '+esc((res&&res.error)||L(UI.error))+'</div>'; return; }
+    const key = isTt ? String(adId).slice(3) : adId;
+    const c = (res.data||{})[key]; CREATIVES[adId] = (c && (c.thumb||c.video||c.title||c.image||c.body)) ? c : 'none'; updateThumb(adId);
+    renderCreativeInModal(c, adName, plat);
+  };
+  const fail = function(e){ const md=document.getElementById('crMedia'); if(md) md.innerHTML='<div class="state err">❌ '+esc(e.message||e)+'</div>'; };
+  if(isTt) google.script.run.withSuccessHandler(handler).withFailureHandler(fail).getTiktokCreatives(arg);
+  else google.script.run.withSuccessHandler(handler).withFailureHandler(fail).getCreatives(arg);
+}
+document.querySelectorAll('#periods .chip').forEach(ch=>ch.onclick=()=>{ setRange(ch.dataset.d); load(); });
+// «Обновить» (зелёная кнопка): форс-синк СВЕЖИХ данных из FB/TikTok за выбранный период → перерисовка.
+// refreshCache → POST /cache/refresh (warmTenant тянет live FB/TikTok/amo за from..to) → потом load().
+function doRefresh(btn){
+  const from = document.getElementById('from').value, to = document.getElementById('to').value;
+  if(!from || !to) return;
+  // Индикатор ПРЯМО в кнопке: спиннер + «Обновление…» (видно сразу, в отличие от pill в шапке).
+  if(btn){ btn.disabled = true; btn.innerHTML = '<span class="spin"></span>'+L(UI.refreshing_btn); }
+  document.getElementById('updated').textContent = L(UI.refreshing);
+  const done = function(){ if(btn){ btn.disabled=false; btn.textContent = L(UI.apply); } load(); };
+  google.script.run.withSuccessHandler(done).withFailureHandler(done).refreshCache(from, to);
+}
+
+// мобильный аффорданс скролла таблицы: гасим правый fade у конца + прячем подсказку после первого свайпа
+(function(){
+  var mt=document.getElementById('mainTbl'), shell=mt&&mt.closest('.tbl-shell'), hint=document.getElementById('tblSwipeHint');
+  if(!mt||!shell) return;
+  function upd(){
+    var atEnd = mt.scrollWidth - mt.clientWidth - mt.scrollLeft <= 2;
+    shell.classList.toggle('at-end', atEnd);
+    if(mt.scrollLeft > 8 && hint) hint.classList.add('swiped');
+  }
+  mt.addEventListener('scroll', upd, {passive:true});
+  window.__tblSwipeUpd = upd;
+})();
+
+// init: язык (по умолчанию kk / из localStorage) + последние 30 дней
+document.querySelectorAll('#langseg button').forEach(x=>x.classList.toggle('on', x.dataset.l===LANG));
+applyStatic();
+setRange(30);
+load();
+</script>
+</body>
+</html>

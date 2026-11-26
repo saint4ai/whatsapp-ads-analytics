@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600" role="img" aria-label="Английский для детей 7–12">
+<rect width="600" height="600" fill="#ff7a45"/>
+<circle cx="520" cy="90" r="170" fill="#fff3c4" opacity=".16"/>
+<circle cx="60" cy="560" r="140" fill="#fff3c4" opacity=".10"/>
+<text x="48" y="92" font-family="Arial,Helvetica,sans-serif" font-size="26" font-weight="700" fill="#fff3c4" letter-spacing="2">АКАДЕМИЯ НОВАЛИНГВА</text>
+<text x="48" y="300" font-family="Arial,Helvetica,sans-serif" font-size="68" font-weight="800" fill="#ffffff">Английский</text>
+<text x="48" y="376" font-family="Arial,Helvetica,sans-serif" font-size="52" font-weight="800" fill="#fff3c4">для детей 7–12</text>
+<text x="48" y="440" font-family="Arial,Helvetica,sans-serif" font-size="26" font-weight="600" fill="#ffffff" opacity=".9">Игровые уроки в мини-группах</text>
+<rect x="48" y="490" width="300" height="64" rx="32" fill="#fff3c4"/>
+<text x="198" y="531" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="26" font-weight="800" fill="#ff7a45">Написать в WhatsApp</text>
+</svg>

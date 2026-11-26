@@ -1,0 +1,38 @@
+{
+  "success": true,
+  "lead": {
+    "id": "00000000-0000-4000-8000-0000000000b1",
+    "name": "Лид 1",
+    "phone": { "phone": "77000000101", "main": true, "name": "Мама 1" },
+    "phoneList": [{ "phone": "77000000101", "main": true, "name": "Мама 1" }],
+    "creationDate": { "year": 2026, "month": 10, "day": 19, "hour": 10, "minute": 15, "second": 0 },
+    "statusId": "00000000-0000-4000-8000-0000000000c2",
+    "sourceId": null,
+    "student": { "id": "00000000-0000-4000-8000-0000000000a1", "name": "Ученик 1", "owned": true },
+    "comment": "Битрикс24: филиал Жулдыз, занятие 24.10.2026 11:00:00, сделка 217",
+    "assignee": { "id": "00000000-0000-4000-8000-0000000000f2", "name": "Сотрудник 1" },
+    "creator": { "id": "00000000-0000-4000-8000-0000000000f2", "name": "Сотрудник 1" },
+    "leadHistoryList": [
+      {
+        "id": "00000000-0000-4000-8000-0000000000e2",
+        "type": "CREATION",
+        "creationDate": { "year": 2026, "month": 10, "day": 19, "hour": 10, "minute": 15, "second": 0 },
+        "creator": { "id": "00000000-0000-4000-8000-0000000000f2", "name": "Сотрудник 1" },
+        "comment": null,
+        "student": null,
+        "fromStatus": null,
+        "toStatus": "00000000-0000-4000-8000-0000000000c1"
+      },
+      {
+        "id": "00000000-0000-4000-8000-0000000000e3",
+        "type": "CONVERSION_TO_STUDENT",
+        "creationDate": { "year": 2026, "month": 10, "day": 19, "hour": 16, "minute": 40, "second": 0 },
+        "creator": { "id": "00000000-0000-4000-8000-0000000000f2", "name": "Сотрудник 1" },
+        "comment": null,
+        "student": { "id": "00000000-0000-4000-8000-0000000000a1", "name": "Ученик 1", "owned": true },
+        "fromStatus": "00000000-0000-4000-8000-0000000000c1",
+        "toStatus": "00000000-0000-4000-8000-0000000000c2"
+      }
+    ]
+  }
+}

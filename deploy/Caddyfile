@@ -1,0 +1,120 @@
+# Copy of production /opt/orbita/Caddyfile (версионируем, чтобы защита не жила только на сервере).
+#
+# ДОМЕНЫ:
+#   dash.example.kz       — КЛИЕНТСКИЕ дашборды: dash.example.kz/<slug> → /d/<slug>
+#   admin-dash.example.kz — АДМИНКА (/tenants, /admin/*)
+#
+# Зона onaiacademy.kz УДАЛЕНА (17.07.2026) — её хосты убраны отсюда: Caddy иначе вечно ретраит ACME
+# за сертами несуществующих доменов. Evolution-морда (была wa.onaiacademy.kz) наружу НЕ выставляется:
+# ничто в коде её не использует, доступ через туннель `ssh -L 8080:localhost:8080 <сервер>`.
+#
+# Почему админка на отдельном хосте: раньше /admin* и /tenants были доступны с того же хоста, что и
+# дашборды клиентов. Теперь на клиентском хосте они отдают 404 — админку видно только с admin-dash.
+#
+# ВАЖНО (SEC-003): публичный /webhook* отдаёт 403 — вебхук Evolution ходит ТОЛЬКО внутри
+# docker-сети (http://microservice:3010/webhook), поэтому внешний доступ к /webhook закрыт.
+# Это закрывает «webhook без аутентификации»: снаружи послать фейковое событие нельзя.
+# amo OAuth callback / telegram webhook / generic hooks (/api/hooks/in/:token) идут через
+# reverse_proxy как обычно (они легитимно вызываются извне и защищены своими механизмами).
+#
+# Security-заголовки (P1-9): HSTS (форс HTTPS), X-Frame-Options SAMEORIGIN (антикликджекинг
+# серверного дашборда /d/:slug с финданными+PII), nosniff, Referrer-Policy. CSP не ставим —
+# дашборд на инлайн-скриптах (Index.html), нужен nonce-рефактор (отдельная задача).
+
+{
+	email admin@example.com
+}
+
+(sec_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}
+
+# ─── КЛИЕНТСКИЕ ДАШБОРДЫ ──────────────────────────────────────────────────────
+dash.example.kz {
+	import sec_headers
+	encode gzip
+
+	handle /webhook* {
+		respond "webhook is internal-only" 403
+	}
+
+	# Админки на клиентском хосте нет — только на admin-dash.example.kz.
+	handle /admin* {
+		respond "admin lives on admin-dash.example.kz" 404
+	}
+	handle /tenants* {
+		respond "admin lives on admin-dash.example.kz" 404
+	}
+
+	# Зарезервированные пути идут в сервис КАК ЕСТЬ. Без этого списка правило слуга ниже
+	# перехватило бы /api/tenant/* (их дёргает Apps Script и сам дашборд), /health и статику.
+	handle /api/* {
+		reverse_proxy microservice:3010 {
+			lb_try_duration 15s
+			lb_try_interval 250ms
+		}
+	}
+	handle /health {
+		reverse_proxy microservice:3010
+	}
+	# OAuth-callback amoCRM. Публичный: amo редиректит сюда БРАУЗЕР владельца после «Разрешить».
+	# Адрес зашит в .env (AMOCRM_OAUTH_REDIRECT_URI) и в настройках интеграции на стороне amo —
+	# менять на admin-хост нельзя, не переоформив интеграцию. Без этой строки путь уходил в
+	# catch-all `respond 404`: переподключение amo и онбординг нового amo-клиента были мертвы.
+	handle /amo/* {
+		reverse_proxy microservice:3010
+	}
+	handle /d/* {
+		reverse_proxy microservice:3010
+	}
+	handle /wa/* {
+		reverse_proxy microservice:3010
+	}
+	handle /telegram/* {
+		reverse_proxy microservice:3010
+	}
+	# Статика (dashboard.html, admin.html, js/css/иконки) — отдаём как есть.
+	@static path_regexp static \.(html|js|css|png|jpg|jpeg|svg|ico|woff2?|map)$
+	handle @static {
+		reverse_proxy microservice:3010
+	}
+
+	# Красивый клиентский адрес: dash.example.kz/<slug> → внутренний роут /d/<slug>.
+	# Слуг = как в tenants.slug (lowercase, цифры, дефис). Код не меняем — переписывает Caddy.
+	@slug path_regexp slug ^/([a-z0-9][a-z0-9-]{1,63})/?$
+	handle @slug {
+		rewrite * /d/{re.slug.1}
+		reverse_proxy microservice:3010 {
+			lb_try_duration 15s
+			lb_try_interval 250ms
+		}
+	}
+
+	# Корень и всё непонятное — 404 (не проксируем вслепую).
+	handle {
+		respond 404
+	}
+}
+
+# ─── АДМИНКА ──────────────────────────────────────────────────────────────────
+# Отдельный хост: полный набор роутов (админке нужны и /admin/*, и /api/*, и статика).
+admin-dash.example.kz {
+	import sec_headers
+	encode gzip
+
+	handle /webhook* {
+		respond "webhook is internal-only" 403
+	}
+	handle {
+		reverse_proxy microservice:3010 {
+			lb_try_duration 15s
+			lb_try_interval 250ms
+		}
+	}
+}

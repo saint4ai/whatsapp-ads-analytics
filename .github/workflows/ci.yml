@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+jobs:
+  microservice:
+    name: Микросервис — типы и тесты
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: microservice
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: microservice/package-lock.json
+
+      - run: npm ci
+
+      # Типы @prisma/client генерируются из schema.prisma — без этого tsc не пройдёт.
+      # К БД не подключаемся: generate работает офлайн.
+      - name: Prisma generate
+        run: npx prisma generate
+
+      - name: Типы (tsc --noEmit)
+        run: npx tsc --noEmit
+
+      # Тесты не ходят в БД и во внешние API: prisma замокан, env — заглушки из vitest.config.ts.
+      - name: Тесты (vitest)
+        run: npm test
+
+      # Гейт уязвимостей прод-зависимостей: падаем на high+ (dev-only low/moderate игнорим через --omit=dev).
+      # Ловит новые CVE в цепочке fastify/prisma до прода (см. fast-uri HIGH, который проехал незамеченным).
+      - name: Аудит зависимостей (npm audit high+)
+        run: npm audit --omit=dev --audit-level=high
+
+  apps-script:
+    name: Apps Script — синтаксис
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # У Apps Script нет сборки — опечатка иначе всплывёт только на проде, после clasp push.
+      - name: Синтаксис Код.js и инлайн-JS Index.html
+        run: node scripts/check-apps-script.mjs
+
+      # Серверный public/dashboard.html генерится из Index.html — ловим рассинхрон (правка Index.html
+      # без пересборки → закоммичен устаревший артефакт → деплой рассинхрона). См. build-dashboard.mjs.
+      - name: dashboard.html синхронен с Index.html
+        run: |
+          node microservice/scripts/build-dashboard.mjs
+          git diff --exit-code microservice/public/dashboard.html \
+            || (echo "❌ public/dashboard.html устарел — запусти 'make build-dashboard' и закоммить"; exit 1)

@@ -1,0 +1,3 @@
+faster-whisper==1.1.1
+# faster-whisper 1.1.1 импортирует requests для скачивания модели, но не тянет его зависимостью
+requests==2.32.3

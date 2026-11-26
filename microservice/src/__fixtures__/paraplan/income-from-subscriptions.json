@@ -1,0 +1,41 @@
+{
+  "success": true,
+  "totalCount": 2,
+  "sum": 30000,
+  "itemList": [
+    {
+      "id": "00000000-0000-4000-8000-000000000201",
+      "sum": 15000,
+      "paymentDate": { "year": 2026, "month": 10, "day": 20 },
+      "fromToFinancialOperationType": "STUDENT_TO_COMPANY",
+      "from": { "type": "STUDENT", "student": { "id": "00000000-0000-4000-8000-0000000000a1", "name": "Ученик 1", "owned": true, "phone": { "phone": "77000000101", "main": true, "name": "Мама 1" } } },
+      "to": { "type": "COMPANY" },
+      "subscription": {
+        "id": "00000000-0000-4000-8000-000000000301",
+        "type": "QUANTITY",
+        "lessonQuantity": 8,
+        "totalPrice": 15000,
+        "startDate": { "year": 2026, "month": 10, "day": 20 },
+        "endDate": { "year": 2026, "month": 11, "day": 20 },
+        "groupList": [{ "id": "00000000-0000-4000-8000-0000000000a9", "name": "Группа 1", "owned": true }]
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000202",
+      "sum": 15000,
+      "paymentDate": { "year": 2026, "month": 10, "day": 21 },
+      "fromToFinancialOperationType": "STUDENT_TO_COMPANY",
+      "from": { "type": "STUDENT", "student": { "id": "00000000-0000-4000-8000-0000000000a2", "name": "Ученик 2", "owned": true, "phone": { "phone": "77000000102", "main": true, "name": "Мама 2" } } },
+      "to": { "type": "COMPANY" },
+      "subscription": {
+        "id": "00000000-0000-4000-8000-000000000302",
+        "type": "QUANTITY",
+        "lessonQuantity": 8,
+        "totalPrice": 15000,
+        "startDate": { "year": 2026, "month": 10, "day": 21 },
+        "endDate": { "year": 2026, "month": 11, "day": 21 },
+        "groupList": [{ "id": "00000000-0000-4000-8000-0000000000a9", "name": "Группа 1", "owned": true }]
+      }
+    }
+  ]
+}

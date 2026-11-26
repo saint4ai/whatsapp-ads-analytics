@@ -1,0 +1,1009 @@
+// Multi-tenant schema. Один shared микросервис обслуживает N клиентов.
+// Все доменные таблицы привязаны к Tenant через tenantId. Изоляция данных —
+// на уровне приложения (WHERE tenant_id = ?), enforced через tenant-context
+// middleware в src/lib/fastify-tenant.ts.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Клиент платформы (Orbita, Screenplay, и т.д.). Каждый со своим набором credentials:
+// FB system-user token, AmoCRM OAuth-токены, Telegram alert chat, домен сайта.
+// Чувствительные поля (*_enc) шифруются AES-256-GCM с мастер-ключом MASTER_ENCRYPTION_KEY
+// через src/lib/crypto.ts. В БД хранятся только зашифрованные значения.
+model Tenant {
+  id         String  @id @default(cuid())
+  slug       String  @unique // 'orbita', 'screenplay'  — используется в deep-links и URL'ах
+  name       String // человекочитаемое имя для UI
+  // X-API-Key для Apps Script. Плейнтекста в БД НЕТ (дропнут миграцией 012) — только HMAC для поиска
+  // + AES-копия для показа. Значение ключа при этом не менялось: клиентам перевыпуск не нужен.
+  // Поисковый индекс по ключу: HMAC-SHA256 (детерминированный) — по нему резолвим тенанта, плейнтекст
+  // в БД не нужен. Значение самого ключа не меняется → клиентам ничего перевыпускать не надо.
+  apiKeyHmac String? @unique @map("api_key_hmac")
+  // AES-копия ключа — только чтобы показать его в админке (hmac односторонний, из него не восстановить).
+  apiKeyEnc  String? @map("api_key_enc")
+
+  // Facebook
+  fbAccessTokenEnc String? @map("fb_access_token_enc") @db.Text // system-user token (encrypted)
+  fbAdAccounts     Json    @default("[]") @map("fb_ad_accounts") // ["act_xxx", "act_yyy"]
+
+  // TikTok Ads (Marketing API)
+  tiktokAppId          String? @map("tiktok_app_id")
+  tiktokSecretEnc      String? @map("tiktok_secret_enc") @db.Text
+  tiktokAccessTokenEnc String? @map("tiktok_access_token_enc") @db.Text
+  tiktokAdvertiserId   String? @map("tiktok_advertiser_id") // legacy single; для мульти — tiktokAdvertiserIds
+  tiktokAdvertiserIds  Json    @default("[]") @map("tiktok_advertiser_ids") // ["123","456"] — мульти-каб TikTok
+
+  // Google Ads (API v17, OAuth refresh-token flow; креды вводит оператор в админке)
+  googleAdsCustomerId        String? @map("google_ads_customer_id") // 10 цифр без дефисов
+  googleAdsLoginCustomerId   String? @map("google_ads_login_customer_id") // MCC (опц.)
+  googleAdsDeveloperTokenEnc String? @map("google_ads_developer_token_enc") @db.Text
+  googleAdsClientId          String? @map("google_ads_client_id")
+  googleAdsClientSecretEnc   String? @map("google_ads_client_secret_enc") @db.Text
+  googleAdsRefreshTokenEnc   String? @map("google_ads_refresh_token_enc") @db.Text
+
+  // AmoCRM (OAuth-flow с auto-refresh)
+  amoSubdomain       String?   @map("amo_subdomain") // например 'orbita-edu.amocrm.ru'
+  amoIntegrationId   String?   @map("amo_integration_id") // client_id интеграции
+  amoClientSecretEnc String?   @map("amo_client_secret_enc") @db.Text
+  amoAccessTokenEnc  String?   @map("amo_access_token_enc") @db.Text
+  amoRefreshTokenEnc String?   @map("amo_refresh_token_enc") @db.Text
+  amoTokenExpiresAt  DateTime? @map("amo_token_expires_at")
+
+  // Telegram (общий бот, тут только chat-уровень для критических алёртов)
+  tgAlertChatId String? @map("tg_alert_chat_id")
+
+  // Клиентский бот отчётов: код-пароль клиента. Юзер вводит его в боте → подписка на
+  // отчёты этого тенанта (см. ReportSubscriber). Ротируемый; уникален по всем тенантам.
+  reportAccessCodeHash    String? @unique @map("report_access_code_hash") // hmac код-пароля (как apiKeyHmac); плейнтекст-колонка удалена (026)
+  dashboardAccessCodeHash String? @map("dashboard_access_code_hash") // scrypt-хеш код-пароля серверного дашборда (/d/:slug)
+
+  // Site attribution
+  siteDomain String? @map("site_domain")
+
+  // CRM-тип тенанта + Bitrix24 (подключение через входящий вебхук token-URL).
+  // crmType выбирает CRM-адаптер (src/connectors/registry.ts). Дефолт 'amocrm' —
+  // существующие тенанты (Orbita/Orb Academy) не меняются.
+  crmType             String  @default("amocrm") @map("crm_type") // amocrm | bitrix24 | altegio
+  // Altegio: филиалы сети, привязанные к тенанту (id локаций Altegio). Креды — платформенные
+  // (platform_settings), изоляция тенантов держится на списке филиалов, как у FB-кабинетов.
+  altegioLocationIds  Json    @default("[]") @map("altegio_location_ids") // [4564, 25692]
+  // Altegio: доп. критерии продажи (конструктор этапов в админке): требовать оплату,
+  // мин. сумма. Маппинг статусов — в amoPipelineConfig (pipelineId=0), как у Bitrix.
+  altegioExtra        Json?   @map("altegio_extra") // { saleRequiresPayment, minSaleAmount }
+  // Параплан CRM поверх основной CRM тенанта: список аккаунтов (по одному на филиал) одним шифрованным
+  // JSON-полем (AES-GCM): [{ companyId, branch, username, password }]. NULL = Параплан не подключён.
+  // Миграция 034, протокол documents/paraplan-readonly-protocol.md.
+  paraplanAccountsEnc String? @map("paraplan_accounts_enc") @db.Text
+  analyticsSince      DateTime? @map("analytics_since") @db.Date // «начало аналитики»; NULL = авто (день подключения WhatsApp)
+  shortName           String?   @map("short_name") @db.VarChar(16) // короткое название для шапки и иконки приложения; NULL = name
+  avatarUpdatedAt     DateTime? @map("avatar_updated_at") // версия аватара для ?v= (кэш); NULL = аватара нет, показываем инициалы
+  avatar              TenantAvatar?
+  bitrixWebhookUrlEnc String? @map("bitrix_webhook_url_enc") @db.Text // https://<domain>/rest/<user>/<token>/
+  bitrixDomain        String? @map("bitrix_domain")
+  // id userfield Bitrix с причиной отказа (enum, напр. 'UF_CRM_1717576571212'). NULL = разбивку
+  // провалов по причинам не показываем. Значение per-tenant — id поля у каждого портала своё.
+  bitrixLossReasonField String? @map("bitrix_loss_reason_field")
+  // Обратная запись UTM-меток FB в сделки Bitrix (стандартные поля UTM_SOURCE/CAMPAIGN/TERM/CONTENT):
+  // сделку, привязанную к рекламе по телефону, помечаем названиями кампании/группы/объявления, чтобы
+  // клиент фильтровал в CRM и сверял с дашбордом. Опт-ин, по умолчанию выкл — это ЗАПИСЬ в живой CRM.
+  bitrixUtmWriteback Boolean @default(false) @map("bitrix_utm_writeback")
+  // CAPI (Meta Conversions API): отправка событий «квал»/«продажа» из CRM в пиксель, чтобы Meta
+  // оптимизировала WhatsApp-рекламу под качественных лидов. Опт-ин; пиксель + имена событий per-tenant.
+  capiEnabled   Boolean @default(false) @map("capi_enabled")
+  capiPixelId   String? @map("capi_pixel_id")
+  capiEventQual String? @map("capi_event_qual") // legacy (одиночное событие квала) — заменено capiEventMap
+  capiEventSale String? @map("capi_event_sale") // legacy
+  // Карта «этап CRM → имя события пикселя» {stageId: eventName}. Несколько событий — по одному на этап
+  // трекинга дашборда (квал + отслеживаемые + продажа). Пусто → CAPI ничего не шлёт.
+  capiEventMap  Json?   @map("capi_event_map")
+  // CAPI без CRM (WhatsApp): события из переписок для проектов без CRM (миграция 049, jobs/capi-dispatch.ts runCapiWa).
+  capiWa        Json?   @map("capi_wa")
+  // CAPI business_messaging (WhatsApp Cloud API / WABA): стандартные события, датасет WABA. Выкл по умолчанию (050).
+  capiBm        Json?   @map("capi_bm")
+
+  // Оценка качества переписок нейросетью (Anthropic). Опт-ин, по умолчанию выкл: включённый проект
+  // отправляет ОБЕЗЛИЧЕННЫЕ переписки (без телефонов и имён) на оценку. Миграция 035.
+  qualityAnalysisEnabled Boolean @default(false) @map("quality_analysis_enabled")
+
+  // Алерт о депозите рекламного кабинета Meta в WhatsApp-чат с клиентом (jobs/ad-balance-alert.ts).
+  // NULL = выключено. {enabled, adAccount, instance, groupJid, thresholdUsd, state}. Миграция 039.
+  balanceAlert Json? @map("balance_alert")
+
+  // «ИИ-РОП»: подсказки продавцам в моменте (services/ai-rop.ts). Опт-ин, по умолчанию выкл. Миграция 040.
+  // Лимиты — потолок расхода на модель: достигнут → модель стоит (день — до завтра по Алматы), правила работают.
+  ropEnabled    Boolean  @default(false) @map("rop_enabled")
+  ropDailyUsd   Decimal  @default(2.00) @map("rop_daily_usd") @db.Decimal(8, 2)
+  ropMonthlyUsd Decimal? @map("rop_monthly_usd") @db.Decimal(8, 2) // NULL = без месячного лимита
+  ropModel      String?  @map("rop_model") // NULL = claude-haiku-5-5
+  ropHotModel   String?  @map("rop_hot_model") // NULL = как ropModel
+  ropPlaybook   String?  @map("rop_playbook") @db.Text // NULL = файл rop-playbooks/<slug>.md
+  ropNight      Json?    @map("rop_night") // ночной ассистент (миграция 045); NULL = выкл
+  ropNotify     Json?    @map("rop_notify") // уведомления в группу WhatsApp продавцов (миграция 044); NULL = выкл
+  ropSttDaily   Int      @default(50) @map("rop_stt_daily") // расшифровок голосовых в день (миграция 043)
+
+  active    Boolean   @default(true)
+  deletedAt DateTime? @map("deleted_at") // soft-delete
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  instances           Instance[]
+  conversations       Conversation[]
+  messages            Message[]
+  adMappings          AdMapping[]
+  unmatchedAmoEvents  UnmatchedAmoEvent[]
+  amoPipelineConfigs  AmoPipelineConfig[]
+  telegramSubscribers TelegramSubscriber[]
+  reportSubscribers   ReportSubscriber[]
+  dailyMetrics        DailyMetric[]
+  webhookConfigs      WebhookConfig[]
+  crmLeads            CrmLead[]
+
+  @@index([active, deletedAt])
+  @@map("tenants")
+}
+
+// Один WhatsApp-инстанс = одна привязка номера через Evolution API.
+// instanceName остаётся ГЛОБАЛЬНО уникальным (Evolution требует) — но привязан к tenant.
+// Soft-delete: deletedAt = метка времени. UI и API скрывают эти инстансы из основного
+// списка, но conversations/messages по ним остаются жить (атрибуция за прошлое).
+// Hard-delete (физическое удаление) разрешён только через POST /admin/instances/:name/purge
+// и только если инстанс уже soft-deleted и пользователь явно подтвердил.
+model Instance {
+  id       String @id @default(cuid())
+  tenantId String @map("tenant_id")
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  instanceName    String    @unique @map("instance_name")
+  phoneNumber     String?   @map("phone_number")
+  status          String    @default("disconnected") // disconnected | connecting | connected | error
+  qrCode          String?   @map("qr_code") @db.Text
+  qrCodeExpiresAt DateTime? @map("qr_code_expires_at")
+  pairingCode     String?   @map("pairing_code") // 8-значный код для phone-pair
+  webhookUrl      String?   @map("webhook_url")
+  lastConnectedAt DateTime? @map("last_connected_at")
+  errorMessage    String?   @map("error_message") @db.Text
+  deletedAt       DateTime? @map("deleted_at") // soft-delete marker
+  // Тип подключения: evolution (WhatsApp Web через Evolution) | waba (официальный Cloud API, миграция 050). У waba
+  // нет QR/сессии: копии вебхуков Meta приходят на /wa/cloud/<webhookToken>; провайдер номера не трогается.
+  kind          String    @default("evolution")
+  wabaId        String?   @map("waba_id")
+  phoneNumberId String?   @map("phone_number_id")
+  webhookToken  String?   @map("webhook_token")
+  verifyToken   String?   @map("verify_token")
+  appSecretEnc  String?   @map("app_secret_enc") @db.Text
+  providerName  String?   @map("provider_name") // кто отвечает клиентам (Corta) — подпись маркеров исходящих
+  lastWebhookAt DateTime? @map("last_webhook_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  conversations Conversation[]
+  messages      Message[]
+
+  @@index([tenantId])
+  @@index([phoneNumber])
+  @@index([status])
+  @@index([deletedAt])
+  @@map("instances")
+}
+
+// Один диалог = одна (instance, contact_phone)-пара
+model Conversation {
+  id         String   @id @default(cuid())
+  tenantId   String   @map("tenant_id")
+  tenant     Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  instanceId String   @map("instance_id")
+  instance   Instance @relation(fields: [instanceId], references: [id], onDelete: Restrict)
+
+  chatId          String  @map("chat_id") // remoteJid от WhatsApp
+  contactName     String? @map("contact_name")
+  contactPhone    String? @map("contact_phone")
+  contactPushName String? @map("contact_push_name")
+
+  messagesCount   Int       @default(0) @map("messages_count")
+  firstMessageAt  DateTime? @map("first_message_at")
+  lastMessageAt   DateTime? @map("last_message_at")
+  // Время первого ответа от оператора (TTFR) — заполняется при первом fromMe=true
+  firstResponseAt DateTime? @map("first_response_at")
+
+  // Click-to-WhatsApp атрибуция (с первого сообщения с externalAdReply)
+  sourceCampaignId   String? @map("source_campaign_id")
+  sourceAdSetId      String? @map("source_adset_id")
+  sourceAdId         String? @map("source_ad_id")
+  sourceCreativeId   String? @map("source_creative_id")
+  sourceCampaignName String? @map("source_campaign_name")
+  sourceAdSetName    String? @map("source_adset_name")
+  sourceAdName       String? @map("source_ad_name")
+  sourceCreativeName String? @map("source_creative_name")
+  ctwaClid           String? @map("ctwa_clid")
+  attributionType    String? @map("attribution_type") // ad | organic | unknown
+
+  // Материализованная привязка к контакту Bitrix (по телефону, через findbycomm). Резолвит фоном
+  // jobs/bitrix-contact-resolver, дашборд читает готовое (сделку Bitrix атрибутируем к рекламе по
+  // совпадению CONTACT_ID). NULL bitrixContactId = не резолвили/не нашли; matchedAt — время попытки.
+  bitrixContactId String?   @map("bitrix_contact_id")
+  bitrixMatchedAt DateTime? @map("bitrix_matched_at")
+  // Время, когда джоб bitrix-utm-writeback уже проставил UTM-метки в сделку(и) этого контакта.
+  // NULL = ещё не обрабатывали (джоб берёт такие). Дедуп на кроне; корректность страхует правило
+  // «пишем только в пустой UTM_SOURCE» — существующие метки (Google/ручные) не перезатираем.
+  bitrixUtmWrittenAt DateTime? @map("bitrix_utm_written_at")
+  // Метка «Сайт» (миграция 036): переписка без рекламы Meta, у номера есть сделка/лид CRM с сайта,
+  // заведённые не позже первого сообщения. Ставит фоновый джоб; NULL siteSource = не с сайта/не проверяли.
+  siteSource    String?   @map("site_source")
+  siteCampaign  String?   @map("site_campaign")
+  siteCheckedAt DateTime? @map("site_checked_at")
+  referralData       Json?   @map("referral_data") // полный externalAdReply payload
+
+  // Заполняется в Phase 4 при синхронизации с Amo
+  saleCompleted  Boolean   @default(false) @map("sale_completed")
+  saleAmount     Decimal?  @map("sale_amount") @db.Decimal(12, 2)
+  saleCurrency   String    @default("KZT") @map("sale_currency")
+  saleRecordedAt DateTime? @map("sale_recorded_at")
+  amoLeadId      String?   @map("amo_lead_id")
+  amoStatusId    Int?      @map("amo_status_id")
+  amoPipelineId  Int?      @map("amo_pipeline_id")
+
+  // Этап квалификации (первый переход в любой qualified-status pipeline'а).
+  // first-time only: после установки qualifiedAt больше не перезаписывается, чтобы
+  // фиксировать момент когда лид стал квал-лидом, а не последнее изменение.
+  qualifiedAt          DateTime? @map("qualified_at")
+  qualifiedAmoStatusId Int?      @map("qualified_amo_status_id")
+  qualifiedBy          String?   @map("qualified_by") // 'phone' | 'ctwa_clid' | 'manual' | 'paraplan'
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  messages Message[]
+  altegioRecords AltegioRecord[]
+  paraplanRecords ParaplanRecord[]
+  qualityScores QualityScore[]
+  ropState      RopChatState?
+  ropEvents     RopEvent[]
+  nightDialogs  RopNightDialog[]
+  nightFeedback RopNightFeedback[]
+
+  @@unique([instanceId, chatId])
+  @@unique([tenantId, amoLeadId]) // amoLeadId уникален в рамках Amo-инстанса tenant'а
+  @@index([tenantId, lastMessageAt])
+  @@index([instanceId, lastMessageAt])
+  @@index([sourceAdId])
+  @@index([sourceCampaignId])
+  @@index([sourceCreativeId])
+  @@index([contactPhone])
+  @@index([ctwaClid])
+  @@index([qualifiedAt])
+  @@map("conversations")
+}
+
+// Копия записей Altegio, сшитых с рекламной перепиской (не вся база салона) — воронка салона на
+// дашборде: записались → пришли / не пришли / отменили / ждут визита, визиты и выручка по объявлению.
+// Статус интеграции по проекту (ТЗ этап 3 §3): ok | stale | error | off. tenantId='_platform' —
+// персистентный heartbeat платформенных джобов. lastError — человеческая причина без секретов. Миграция 033.
+model IntegrationStatus {
+  tenantId      String    @map("tenant_id")
+  integrationId String    @map("integration_id")
+  state         String    @default("off")
+  lastSuccessAt DateTime? @map("last_success_at")
+  lastErrorAt   DateTime? @map("last_error_at")
+  lastError     String?   @map("last_error")
+  errorCount24h Int       @default(0) @map("error_count_24h")
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  @@id([tenantId, integrationId])
+  @@index([state])
+  @@map("integration_status")
+}
+
+// Аватар компании (ТЗ редизайна §8): PNG 256 и 512, уже перекодированные и без метаданных. Отдельно от
+// tenants, чтобы блоб не ехал с каждым запросом тенанта. Миграция 032.
+model TenantAvatar {
+  tenantId  String   @id @map("tenant_id")
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  png256    Bytes
+  png512    Bytes
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("tenant_avatars")
+}
+
+model AltegioRecord {
+  tenantId       String       @map("tenant_id")
+  recordId       String       @map("record_id")
+  locationId     String       @map("location_id")
+  conversationId String       @map("conversation_id")
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  attendance     Int // -1 не пришёл · 0 ожидание · 2 подтвердил · 1 пришёл
+  deleted        Boolean      @default(false) // запись отменена (удалена в Altegio)
+  won            Boolean      @default(false) // визит засчитан продажей (статус + доп. критерии конструктора)
+  price          Decimal?     @db.Decimal(12, 2)
+  bookedAt       DateTime?    @map("booked_at")
+  visitAt        DateTime?    @map("visit_at")
+  updatedAt      DateTime     @default(now()) @updatedAt @map("updated_at")
+
+  @@id([tenantId, recordId])
+  @@index([conversationId])
+  @@map("altegio_records")
+}
+
+// Когда клиент салона впервые появился в Altegio (миграция 038): только HMAC телефона и дата, без
+// телефонов и имён. Нужен для «Новые клиенты салона за период» (новый = first_at не раньше начала периода).
+model AltegioClientFirstSeen {
+  tenantId   String   @map("tenant_id")
+  phoneKey   String   @map("phone_key")
+  firstAt    DateTime @map("first_at")
+  locationId String?  @map("location_id")
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@id([tenantId, phoneKey])
+  @@map("altegio_client_first_seen")
+}
+
+// Копия записей Параплана, сшитых с рекламной перепиской (не вся база Параплана): ученик, покупка
+// абонемента, оплата. Никаких ФИО, дат рождения и комментариев. Миграция 034.
+model ParaplanRecord {
+  tenantId       String       @map("tenant_id")
+  companyId      String       @map("company_id") // компания (филиал) Параплана
+  recordKind     String       @map("record_kind") // student | subscription | payment
+  recordId       String       @map("record_id")
+  conversationId String       @map("conversation_id")
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  bitrixDealId   String?      @map("bitrix_deal_id") // ID сделки Битрикс24 из комментария заявки, для аудита
+  amount         Decimal?     @db.Decimal(12, 2)
+  category       String? // название категории оплаты (у филиалов свои)
+  occurredAt     DateTime     @map("occurred_at")
+  updatedAt      DateTime     @default(now()) @updatedAt @map("updated_at")
+
+  @@id([tenantId, recordKind, recordId])
+  @@index([conversationId])
+  @@map("paraplan_records")
+}
+
+// Обезличенные дневные итоги филиала Параплана (без записей и людей): заявки, новые ученики, продажи
+// абонементов, оплаты и разбивка по категориям. Сводка показывает по ним и выручку не с рекламы. Миграция 034.
+model ParaplanDaily {
+  tenantId             String   @map("tenant_id")
+  companyId            String   @map("company_id")
+  day                  DateTime @db.Date
+  leads                Int      @default(0)
+  newStudents          Int      @default(0) @map("new_students")
+  subscriptionSales    Int      @default(0) @map("subscription_sales")
+  subscriptionSalesSum Decimal  @default(0) @map("subscription_sales_sum") @db.Decimal(14, 2)
+  payments             Int      @default(0)
+  paymentsSum          Decimal  @default(0) @map("payments_sum") @db.Decimal(14, 2)
+  paymentsByCategory   Json     @default("{}") @map("payments_by_category")
+  updatedAt            DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@id([tenantId, companyId, day])
+  @@map("paraplan_daily")
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  tenantId       String       @map("tenant_id")
+  tenant         Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  conversationId String       @map("conversation_id")
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  instanceId     String       @map("instance_id")
+  instance       Instance     @relation(fields: [instanceId], references: [id], onDelete: Restrict)
+
+  messageId String  @unique @map("message_id") // WhatsApp message ID — глобально уникален
+  fromMe    Boolean @map("from_me")
+  type      String // conversation | extendedText | imageMessage | audioMessage | videoMessage | documentMessage | stickerMessage
+  text      String? @db.Text
+  mediaUrl  String? @map("media_url")
+  pushName  String? @map("push_name")
+
+  // Расшифровка голосового клиента (orbita-stt, миграция 043). transcriptAt не NULL = больше не расшифровываем.
+  transcript     String?   @db.Text
+  transcriptAt   DateTime? @map("transcript_at") @db.Timestamptz(3)
+  transcriptLang String?   @map("transcript_lang") // ru | kk | … | too_long | error
+
+  // Per-message атрибуция (часто только в первом сообщении CTWA-цепочки)
+  sourceAdId   String? @map("source_ad_id")
+  sourceUrl    String? @map("source_url")
+  ctwaClid     String? @map("ctwa_clid")
+  referralData Json?   @map("referral_data")
+
+  timestamp DateTime
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([tenantId])
+  @@index([conversationId, timestamp])
+  @@index([sourceAdId])
+  @@map("messages")
+}
+
+// Кеш атрибуции Ad → AdSet → Campaign → Creative
+// Используем чтобы не дёргать FB Graph каждый раз.
+// Per-tenant: разные клиенты могут смотреть одни и те же FB ad_id (если шарят BM),
+// но кеш и cost-метрики хранятся отдельно.
+model AdMapping {
+  id           String   @id @default(cuid())
+  tenantId     String   @map("tenant_id")
+  tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  adId         String   @map("ad_id")
+  adSetId      String?  @map("adset_id")
+  campaignId   String?  @map("campaign_id")
+  creativeId   String?  @map("creative_id")
+  adName       String?  @map("ad_name")
+  adSetName    String?  @map("adset_name")
+  campaignName String?  @map("campaign_name")
+  creativeName String?  @map("creative_name")
+  source       String   @default("fb_api") // fb_api | manual | webhook
+  resolvedAt   DateTime @default(now()) @map("resolved_at")
+
+  @@unique([tenantId, adId])
+  @@map("ad_mappings")
+}
+
+// Снимок «имя объявления → ad_id» на момент, когда объявление ещё называлось так.
+// UTM квиз/сайта хранит ИМЯ объявления на момент клика (utm_content={{ad.name}}); при
+// переименовании объявления в FB живая карта имён его теряет и лид выпадает (риск В1).
+// Копим сюда текущие имена на каждом прогреве — при рефлексе рекламодателя старое имя
+// уже сохранено. Ключ [tenantId, name]: каждое имя, что объявление КОГДА-ЛИБО носило,
+// держит свой ad_id. Disposable-кеш — без FK на tenant (не блокирует удаление тенанта).
+model UtmAdSnapshot {
+  id        String   @id @default(cuid())
+  tenantId  String   @map("tenant_id")
+  name      String // нормализованное имя объявления (normName)
+  adId      String   @map("ad_id")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@unique([tenantId, name])
+  @@map("utm_ad_snapshots")
+}
+
+// AmoCRM lead-events которые НЕ удалось сматчить с Conversation на момент получения.
+// Источник: POST /api/external/amo/lead-event (батч от Apps Script).
+// Не теряем — сохраняем для ретро-матчинга когда появится Conversation с тем же
+// phone / ctwa_clid (auto-rematch в webhook handler) или вручную через /admin/unmatched.
+//
+// Идемпотентность: UNIQUE(tenantId, amoLeadId) — повторные пуши того же лида апсёртятся.
+model UnmatchedAmoEvent {
+  id                   String    @id @default(cuid())
+  tenantId             String    @map("tenant_id")
+  tenant               Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  amoLeadId            String    @map("amo_lead_id")
+  amoPipelineId        Int?      @map("amo_pipeline_id")
+  amoStatusId          Int?      @map("amo_status_id")
+  isQualified          Boolean   @default(false) @map("is_qualified")
+  qualifiedAmoStatusId Int?      @map("qualified_amo_status_id")
+  isWon                Boolean   @default(false) @map("is_won")
+  isLost               Boolean   @default(false) @map("is_lost")
+  amount               Decimal?  @db.Decimal(12, 2)
+  currency             String    @default("KZT")
+  ctwaClid             String?   @map("ctwa_clid")
+  contactPhone         String?   @map("contact_phone") // E.164, как пришло из Apps Script
+  occurredAt           DateTime  @map("occurred_at")
+  rawPayload           Json?     @map("raw_payload") // полный body запроса для post-mortem
+  // Резолвен ли позже? Не удаляем сразу — храним аудит-трейл.
+  resolvedAt           DateTime? @map("resolved_at")
+  resolvedConvId       String?   @map("resolved_conv_id") // FK soft, без relation чтобы не блокировать удаление conv
+  resolvedBy           String?   @map("resolved_by") // 'auto_phone' | 'auto_ctwa' | 'manual'
+  syncedAt             DateTime  @default(now()) @map("synced_at")
+  updatedAt            DateTime  @updatedAt @map("updated_at")
+
+  @@unique([tenantId, amoLeadId])
+  @@index([tenantId, resolvedAt])
+  @@index([contactPhone, resolvedAt])
+  @@index([ctwaClid, resolvedAt])
+  @@index([resolvedAt])
+  @@index([occurredAt])
+  @@map("unmatched_amo_events")
+}
+
+// Системные события для отладки webhook'ов и атрибуции.
+// Tenant-agnostic: единый системный лог; tenant-контекст пишем в payload при наличии.
+model EventLog {
+  id        String   @id @default(cuid())
+  level     String // info | warn | error
+  event     String
+  payload   Json?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([event, createdAt])
+  @@index([createdAt])
+  @@map("event_log")
+}
+
+// Конфигурация Amo-пайплайнов: какие status_id считать "квалифицированными" для каждого
+// пайплайна. Apps Script читает через GET /api/external/amo/config и применяет как override
+// над хардкоднутым CONFIG.PIPELINES. Won/lost определяются автоматически по флагу type
+// (0=обычный, 1=won/closed-paid, 2=lost/closed) в Amo-API ответе — здесь не храним.
+//
+// Composite PK (tenantId, pipelineId): один pipelineId уникален в рамках одного Amo-аккаунта,
+// но разные tenants имеют разные Amo-аккаунты с пересекающимися pipelineId.
+model AmoPipelineConfig {
+  tenantId           String   @map("tenant_id")
+  tenant             Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  pipelineId         Int      @map("pipeline_id")
+  pipelineName       String   @map("pipeline_name")
+  // Порог квала: «самый ранний по sort из отмеченных этапов И ВСЁ ДАЛЬШЕ». Amo пишет сюда числа,
+  // Bitrix — строки ('C3:UC_28OJZJ'), поэтому Json, а не Int[].
+  qualifiedStatusIds Json     @map("qualified_status_ids")
+  // Won/Lost детектятся автоматически по флагу type в Amo (1=won, 2=lost) при сохранении
+  // через POST /admin/amo/config — UI не показывает их как чекбоксы.
+  wonStatusId        Int?     @map("won_status_id")
+  lossStatusId       Int?     @map("loss_status_id")
+  // Этап-ПОРОГ продажи, выбранный владельцем (строковый id стадии): этот этап и все следующие по
+  // sort = продажа. NULL → по семантике CRM (прежнее поведение). Отдельная колонка, а НЕ смена типа
+  // won_status_id: тот Int и сравнивается по точному равенству с числом из amo (amo-qual.ts:121
+  // `l.status_id === pc.won`) — смена типа обнулила бы продажи Orb Academy. См. миграцию 014.
+  saleStatusId       String?  @map("sale_status_id")
+  // Этапы, выводимые ОТДЕЛЬНЫМИ КОЛОНКАМИ на дашборде (строковые id, CRM-агностично: 'C3:EXECUTING'
+  // у Bitrix, '142' у amo). Метрика — «сколько сделок ДОШЛО до этапа» по истории переходов, а не
+  // «сколько стоит на нём сейчас»: сделка, ушедшая дальше, этап всё равно проходила. См. миграцию 015.
+  trackedStageIds    Json     @default("[]") @map("tracked_stage_ids")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  @@id([tenantId, pipelineId])
+  @@map("amo_pipeline_config")
+}
+
+// Подписчики Telegram-алёртов.
+// Подписка через deep-link: https://t.me/<bot>?start=tenant_<slug> — юзер жмёт Start,
+// мы получаем /start tenant_<slug> в webhook'е и фиксируем (tenantId, chat_id).
+// Один TG-юзер может быть подписан на несколько tenants (оператор работает на нескольких клиентов).
+model TelegramSubscriber {
+  id             String    @id @default(cuid())
+  tenantId       String    @map("tenant_id")
+  tenant         Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  chatId         String    @map("chat_id")
+  username       String? // @handle если есть
+  firstName      String?   @map("first_name")
+  lastName       String?   @map("last_name")
+  active         Boolean   @default(true)
+  subscribedAt   DateTime  @default(now()) @map("subscribed_at")
+  lastNotifiedAt DateTime? @map("last_notified_at")
+
+  @@unique([tenantId, chatId])
+  @@index([tenantId, active])
+  @@index([active])
+  @@map("telegram_subscribers")
+}
+
+// Подписчики КЛИЕНТСКОГО бота отчётов (отдельный бот/токен, отдельно от ops-алёртов
+// TelegramSubscriber). Юзер вводит код клиента (Tenant.reportAccessCode) → сюда пишется
+// (tenantId, chat_id). Разослать может только report-бот (клиент нажал Start у него).
+model ReportSubscriber {
+  id           String    @id @default(cuid())
+  tenantId     String    @map("tenant_id")
+  tenant       Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  chatId       String    @map("chat_id")
+  username     String? // @handle если есть
+  firstName    String?   @map("first_name")
+  active       Boolean   @default(true)
+  subscribedAt DateTime  @default(now()) @map("subscribed_at")
+  lastSentAt   DateTime? @map("last_sent_at")
+
+  @@unique([tenantId, chatId])
+  @@index([tenantId, active])
+  @@map("report_subscribers")
+}
+
+// Day-granular кеш метрик дашборда. Cron (jobs/cache-refresh.ts) наполняет per-day
+// строки из дорогих внешних API (FB/TikTok insights, amo-воронки), дашборд читает
+// отсюда вместо live-вызовов. Любой диапазон from/to = выборка дней + агрегация;
+// прошлые дни неизменны → кешируются один раз.
+//   source: 'fb' | 'tiktok' | 'amo' (quiz→site по ad_id) | 'ttfunnel' (tiktok CRM→campaign) | 'classes'
+//   metricsJson: сырые метрики дня (spend/impressions/clicks/actions/video ИЛИ leads/qualified/sales/revenue ИЛИ map классов)
+// Пустая строка '' вместо NULL для ad/adset/campaign — иначе NULL≠NULL ломает @@unique upsert в Postgres.
+model DailyMetric {
+  id          String   @id @default(cuid())
+  tenantId    String   @map("tenant_id")
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  date        DateTime @db.Date
+  source      String
+  adId        String   @default("") @map("ad_id")
+  adsetId     String   @default("") @map("adset_id")
+  campaignId  String   @default("") @map("campaign_id")
+  metricsJson Json     @map("metrics_json")
+  cachedAt    DateTime @default(now()) @map("cached_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenantId, date, source, adId, adsetId, campaignId], name: "uq_daily_metric")
+  @@index([tenantId, source, date])
+  @@map("daily_metrics")
+}
+
+// Построчное зеркало сделок amoCRM (1:1 с CRM). Наполняется вебхуком (реалтайм) и
+// ежечасным сканом (гарантия полноты + бэкфилл). Нужно, чтобы «Лиды» на дашборде
+// считались по ФАКТУ попадания в CRM, а не по счётчикам Facebook (расхождение FB↔CRM).
+//   source: whatsapp | site | tiktok | untagged — дериватив атрибуции (UTM/CTWA).
+//   sourceAdId — разрешённое объявление (если метка/переписка нашлись), иначе null.
+model CrmLead {
+  id            String    @id @default(cuid())
+  tenantId      String    @map("tenant_id")
+  tenant        Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  amoLeadId     String    @map("amo_lead_id")
+  pipelineId    Int?      @map("pipeline_id")
+  statusId      Int?      @map("status_id")
+  createdAtAmo  DateTime? @map("created_at_amo")
+  closedAtAmo   DateTime? @map("closed_at_amo") // когда сделка закрыта в amo (won/lost); для «продаж по дате закрытия»
+  name          String?
+  price         Decimal?  @default(0) @db.Decimal(12, 2)
+  priceCurrency String    @default("KZT") @map("price_currency") // валюта аккаунта amo (F6): price конвертируется в KZT по fx_rate
+  contactPhone  String?   @map("contact_phone")
+  utmSource     String?   @map("utm_source")
+  utmCampaign   String?   @map("utm_campaign")
+  utmContent    String?   @map("utm_content")
+  utmTerm       String?   @map("utm_term")
+  source        String    @default("untagged") // whatsapp | site | tiktok | untagged
+  sourceAdId    String?   @map("source_ad_id")
+  isQualified   Boolean   @default(false) @map("is_qualified")
+  isWon         Boolean   @default(false) @map("is_won")
+  isLost        Boolean   @default(false) @map("is_lost")
+  rawJson       Json?     @map("raw_json")
+  firstSeenAt   DateTime  @default(now()) @map("first_seen_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  @@unique([tenantId, amoLeadId])
+  @@index([tenantId, createdAtAmo])
+  @@index([tenantId, closedAtAmo])
+  @@index([tenantId, source])
+  @@map("crm_leads")
+}
+
+// Ежедневный курс {валюта→KZT} (глобальный, один на все тенанты — рыночная/официальная величина).
+// Наполняется cron'ом jobs/fx-rate.ts в 01:00 Almaty из Нацбанка РК (одна лента даёт ~47 валют →KZT;
+// fallback: er-api → carry-forward). Траты/выручка конвертируются по курсу ДНЯ и валюте кабинета/сделки:
+// metric-cache читает fx_rate по (currency, date). KZT инжектится синтетически как 1.0.
+model FxRate {
+  currency  String   @default("USD") // ISO-4217; было USD-only, теперь мультивалюта (F5/F6)
+  date      DateTime @db.Date
+  toKzt     Float    @map("to_kzt") // KZT за 1 единицу currency
+  source    String   @default("nbk") // 'nbk' | 'er-api' | 'fallback' | 'manual'
+  fetchedAt DateTime @default(now()) @map("fetched_at")
+
+  @@id([currency, date], map: "fx_rate_pkey")
+  @@map("fx_rate")
+}
+
+// Настраиваемые вебхуки тенанта (generic, in/out). Основа «дашборд как центр экосистемы».
+//   direction='in'  — входящий: token → уникальный URL /api/hooks/in/:token, куда внешняя система
+//                     (Bitrix ONCRMDEALUPDATE, произвольный источник) шлёт события. kind разводит парсер.
+//   direction='out' — исходящий: url + secretEnc (HMAC-подпись), events[] — какие внутренние события слать
+//                     (напр. 'lead.qualified', 'lead.sale').
+model WebhookConfig {
+  id        String   @id @default(cuid())
+  tenantId  String   @map("tenant_id")
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  direction String // 'in' | 'out'
+  kind      String   @default("custom") // 'crm_event' | 'custom' (для in); 'custom' для out
+  token     String?  @unique // для direction='in' — секрет в URL
+  url       String? // для direction='out' — целевой endpoint
+  secretEnc String?  @map("secret_enc") @db.Text // для direction='out' — ключ HMAC (encrypted)
+  events    Json     @default("[]") // для out: список событий-триггеров
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  deliveries WebhookDelivery[]
+
+  @@index([tenantId, direction])
+  @@map("webhook_configs")
+}
+
+// Лог доставок исходящих вебхуков (наблюдаемость + отладка). Ретеншн чистится джобой при желании.
+model WebhookDelivery {
+  id        String        @id @default(cuid())
+  webhookId String        @map("webhook_id")
+  webhook   WebhookConfig @relation(fields: [webhookId], references: [id], onDelete: Cascade)
+  event     String
+  status    String // 'ok' | 'error'
+  httpCode  Int?          @map("http_code")
+  error     String?       @db.Text
+  createdAt DateTime      @default(now()) @map("created_at")
+
+  @@index([webhookId, createdAt])
+  @@map("webhook_deliveries")
+}
+
+// Когорта воркшопа onAI = одна WhatsApp-группа, создаваемая ежедневно в 20:00 Asia/Almaty
+// (jobs/cohort-scheduler.ts). Домен «когорты/постинг/группы» — single-tenant (onAI как один
+// инстанс Evolution, ONAI_INSTANCE), поэтому без tenantId. groupJid уникален в Evolution.
+model CohortGroup {
+  id           String   @id @default(cuid())
+  instanceName String
+  groupJid     String   @unique
+  inviteLink   String?
+  name         String
+  cohortDate   DateTime
+  status       String   @default("active")
+  createdAt    DateTime @default(now())
+
+  posts ScheduledPost[]
+  joins GroupJoin[]
+
+  @@index([cohortDate])
+}
+
+// Запланированный пост в группу когорты. Сидится из services/cohort-template.json
+// (seedCohortPosts) на дату когорты в TZ Asia/Almaty. Постер (jobs/poster.ts) каждую минуту
+// берёт pending с deadlineAt<=now и отправляет (sendMedia если mediaFile, иначе sendText).
+model ScheduledPost {
+  id            String      @id @default(cuid())
+  cohortGroupId String
+  group         CohortGroup @relation(fields: [cohortGroupId], references: [id])
+  deadlineAt    DateTime
+  theme         String
+  text          String
+  mediaFile     String?
+  status        String      @default("pending")
+  sentAt        DateTime?
+  error         String?
+
+  @@index([status, deadlineAt])
+}
+
+// Факт вступления участника в группу. Пишется из webhook'а GROUP_PARTICIPANTS_UPDATE (action 'add').
+// matched=true если телефон сматчился с регистрацией воркшопа (findRegistrationByPhone).
+// Используется join-nudge (jobs/join-nudge.ts) чтобы не дёргать тех, кто уже вступил.
+model GroupJoin {
+  id            String       @id @default(cuid())
+  cohortGroupId String?
+  group         CohortGroup? @relation(fields: [cohortGroupId], references: [id])
+  groupJid      String
+  phone         String
+  joinedAt      DateTime     @default(now())
+  matched       Boolean      @default(false)
+
+  @@unique([groupJid, phone])
+}
+
+// Платформенные настройки (одна строка). Общий FB System-User токен: мы подключаем всех клиентов
+// ОДНИМ SU (клиенты шарят свои ad-кабинеты в наш BM), поэтому токен — свойство платформы, а не
+// тенанта. Свойство тенанта — только СПИСОК его кабинетов (Tenant.fbAdAccounts).
+// Tenant.fbAccessTokenEnc остаётся ОПЦИОНАЛЬНЫМ override (клиент со своим BM). См. migration 011.
+model PlatformSettings {
+  id                   String   @id @default("singleton")
+  fbSystemUserTokenEnc String?  @map("fb_system_user_token_enc") @db.Text
+  // Altegio (ex-YCLIENTS): partner-токен девелоперского аккаунта + user-токен системного юзера
+  // приложения. Один набор на платформу; доступ к филиалу появляется после установки приложения.
+  altegioPartnerTokenEnc String? @map("altegio_partner_token_enc") @db.Text
+  altegioUserTokenEnc    String? @map("altegio_user_token_enc") @db.Text
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  @@map("platform_settings")
+}
+
+// Дедуп отправленных CAPI-событий: одно событие на (тенант, сделка, этап) — не шлём дважды.
+// Джоб jobs/capi-dispatch проверяет это перед отправкой; event_id в Meta = <dealId>_<stageId>.
+model CapiSentEvent {
+  id        String   @id @default(cuid())
+  tenantId  String   @map("tenant_id")
+  dealId    String   @map("deal_id")
+  stageId   String   @map("stage_id")
+  pixelId   String   @default("") @map("pixel_id") // в какой пиксель ушло — часть ключа дедупа
+  eventName String   @map("event_name")
+  sentAt    DateTime @default(now()) @map("sent_at")
+
+  @@unique([tenantId, dealId, stageId, pixelId])
+  @@index([tenantId])
+  @@map("capi_sent_events")
+}
+
+// Журнал отправок «CAPI без CRM (WhatsApp)»: последние 20 — в админке (событие, переписка, ответ Meta). Миграция 049.
+model CapiWaLog {
+  id             BigInt   @id @default(autoincrement())
+  tenantId       String   @map("tenant_id")
+  conversationId String?  @map("conversation_id")
+  eventKey       String   @map("event_key")
+  eventName      String   @map("event_name")
+  test           Boolean  @default(false)
+  ok             Boolean
+  response       String   @default("")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([tenantId, createdAt], map: "capi_wa_log_tenant_created_idx")
+  @@map("capi_wa_log")
+}
+
+// Журнал прогонов «Догрузить историю» — сворачиваемые отчёты в настройках CAPI. Одна строка на
+// нажатие кнопки: сколько отправлено, по каким этапам, каким путём (ctwa/phone). Авто-отправку
+// (крон) сюда НЕ пишем — это непрерывный фон, а не «догрузка».
+model CapiBackfillRun {
+  id          String   @id @default(cuid())
+  tenantId    String   @map("tenant_id")
+  pixelId     String   @map("pixel_id")
+  mode        String   // 'ctwa' | 'phone'
+  deals       Int      @default(0) // сделок просмотрено
+  sent        Int      @default(0) // событий отправлено (received от Meta)
+  alreadySent Int      @default(0) @map("already_sent") // пропущено дедупом
+  byEvent     Json     @map("by_event") // {eventName: count}
+  windowDays  Int?     @map("window_days") // окно phone-пути
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([tenantId, createdAt])
+  @@map("capi_backfill_runs")
+}
+
+// Оценка одной переписки нейросетью (Claude Haiku через Message Batches). Телефонов в модель не уходит:
+// запрос идёт под внутренним id переписки, связь с номером только здесь. Одна строка на (переписка, версия
+// промпта): смена PROMPT_VERSION = переоценка. total 0..10 считает код из баллов критериев (не модель).
+// Скорость ответа модель не оценивает: её считают правила conversation-analytics. Миграция 035.
+model QualityScore {
+  tenantId       String       @map("tenant_id")
+  conversationId String       @map("conversation_id")
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  promptVersion  String       @map("prompt_version")
+  model          String
+  scores         Json // {answer, discovery, next_step, objections|null, follow_up|null}, баллы 0..2
+  total          Int // 0..10
+  lossReason     String?      @map("loss_reason") // price | time | no_reply | competitor | not_target | other | converted
+  errors         Json         @default("[]") // [{kind, quote, comment}]
+  advice         String?
+  adviceKk       String?  @map("advice_kk") // совет по-казахски (миграция 037)
+  evidence       Json         @default("{}") // цитаты по критериям
+  scoredAt       DateTime     @default(now()) @map("scored_at")
+  tokensIn       Int          @default(0) @map("tokens_in")
+  tokensOut      Int          @default(0) @map("tokens_out")
+
+  @@id([conversationId, promptVersion])
+  @@index([tenantId, scoredAt])
+  @@map("conversation_scores")
+}
+
+// Ежедневная сводка Claude Sonnet по проекту: читает только короткие JSON-итоги Haiku за день, не переписки.
+// Миграция 035.
+model TenantQualityReport {
+  tenantId  String   @map("tenant_id")
+  day       DateTime @db.Date
+  model     String
+  report    Json // {weakPoint, actions[], worstIds[], stats{...}}
+  tokensIn  Int      @default(0) @map("tokens_in")
+  tokensOut Int      @default(0) @map("tokens_out")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@id([tenantId, day])
+  @@map("tenant_quality_reports")
+}
+
+// Пакет Message Batches Anthropic: переживает рестарт (деплой посреди ожидания). Без этой таблицы
+// пакет, отправленный до рестарта, никто бы не забрал, а следующий прогон оплатил бы его второй раз.
+// Ровно один пакет на проект за раз. Миграция 035.
+model QualityBatch {
+  batchId       String    @id @map("batch_id")
+  tenantId      String    @map("tenant_id")
+  kind          String // daily | backfill
+  promptVersion String    @map("prompt_version") // версия, под которой отправлен пакет (запись идёт под ней)
+  model         String
+  requested     Int // переписок в пакете
+  status        String    @default("processing") // processing | done | failed
+  scored        Int       @default(0)
+  failed        Int       @default(0) // refusal, ошибка, истёк, невалидный JSON: не записаны, уйдут в следующий прогон
+  tokensIn      Int       @default(0) @map("tokens_in")
+  tokensOut     Int       @default(0) @map("tokens_out")
+  costUsd       Decimal   @default(0) @map("cost_usd") @db.Decimal(10, 4)
+  error         String?
+  submittedAt   DateTime  @default(now()) @map("submitted_at")
+  finishedAt    DateTime? @map("finished_at")
+
+  @@index([tenantId, submittedAt])
+  @@index([status])
+  @@map("quality_batches")
+}
+
+// «ИИ-РОП»: последний разбор диалога (правила + модель) и подсказка продавцу. Миграция 040.
+model RopChatState {
+  conversationId     String       @id @map("conversation_id")
+  conversation       Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  tenantId           String       @map("tenant_id")
+  analyzedUntil      DateTime?    @map("analyzed_until") @db.Timestamptz(3) // время последнего учтённого сообщения
+  lastModelAt        DateTime?    @map("last_model_at") @db.Timestamptz(3) // последний вызов модели (не чаще раза в 10 мин)
+  summary            String?
+  stage              String?
+  closed             Boolean      @default(false)
+  closeReason        String?      @map("close_reason")
+  temperature        String? // hot | warm | cold
+  wants              String?
+  blockers           Json         @default("[]")
+  unansweredQuestion String?      @map("unanswered_question")
+  nextAction         Json?        @map("next_action") // {needed, kind, due_at, text, reason, priority, urgent, by}
+  hintedAt           DateTime?    @map("hinted_at") @db.Timestamptz(3) // когда появилась текущая подсказка
+  notifiedKey        String?      @map("notified_key") // подсказка, уже отправленная в группу продавцов (миграция 044)
+  notifiedAt         DateTime?    @map("notified_at") @db.Timestamptz(3)
+  status             String       @default("open") // open | done | dismissed | snoozed
+  statusAt           DateTime?    @map("status_at") @db.Timestamptz(3)
+  snoozeUntil        DateTime?    @map("snooze_until") @db.Timestamptz(3)
+  model              String?
+  tokensIn           Int          @default(0) @map("tokens_in")
+  tokensOut          Int          @default(0) @map("tokens_out")
+  costUsd            Decimal      @default(0) @map("cost_usd") @db.Decimal(10, 5)
+  updatedAt          DateTime     @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  @@index([tenantId, closed, status], map: "rop_chat_state_tenant_open_idx")
+  @@index([tenantId, hintedAt], map: "rop_chat_state_tenant_hinted_idx")
+  @@map("rop_chat_state")
+}
+
+// Действие продавца по подсказке ИИ-РОПа (только наши таблицы; клиенту ничего не уходит).
+model RopEvent {
+  id             BigInt       @id @default(autoincrement())
+  tenantId       String       @map("tenant_id")
+  conversationId String       @map("conversation_id")
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  action         String // copied | opened | done | dismissed | snoozed
+  kind           String? // next_action.kind на момент действия
+  at             DateTime     @default(now()) @db.Timestamptz(3)
+
+  @@index([tenantId, at], map: "rop_events_tenant_at_idx")
+  @@index([conversationId], map: "rop_events_conversation_idx")
+  @@map("rop_events")
+}
+
+// Расход модели ИИ-РОПа по дням (Алматы) и моделям: лимиты и отчёт в админке.
+model RopUsage {
+  tenantId  String   @map("tenant_id")
+  day       DateTime @db.Date
+  model     String
+  calls     Int      @default(0)
+  tokensIn  Int      @default(0) @map("tokens_in")
+  tokensOut Int      @default(0) @map("tokens_out")
+  costUsd   Decimal  @default(0) @map("cost_usd") @db.Decimal(10, 5)
+
+  @@id([tenantId, day, model])
+  @@map("rop_usage")
+}
+
+// «Ночной ассистент» ИИ-РОПа: один ночной диалог (переписка × ночь). Миграция 045.
+model RopNightDialog {
+  conversationId String       @map("conversation_id")
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  night          DateTime     @db.Date
+  tenantId       String       @map("tenant_id")
+  replies        Json         @default("[]") // [{at, text, sent, waId, by}]
+  status         String       @default("active") // active | silenced | handed_off | limit
+  lang           String?
+  wants          String?
+  adminTodo      String?      @map("admin_todo")
+  choice         Json? // выбранное клиентом окошко (этап 2, миграция 048)
+  costUsd        Decimal      @default(0) @map("cost_usd") @db.Decimal(10, 5)
+  summarySentAt  DateTime?    @map("summary_sent_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  @@id([conversationId, night])
+  @@index([tenantId, night], map: "rop_night_dialog_tenant_night_idx")
+  @@map("rop_night_dialog")
+}
+
+// Единый учёт расхода ИИ: проект × день (Алматы) × функция × модель. Миграция 046, services/ai-usage.ts.
+model AiUsage {
+  tenantId   String   @default("_platform") @map("tenant_id")
+  day        DateTime @db.Date
+  feature    String // rop | rop_hot | night | quality_score | quality_report | stt
+  model      String
+  calls      Int      @default(0)
+  tokensIn   Int      @default(0) @map("tokens_in")
+  tokensOut  Int      @default(0) @map("tokens_out")
+  cacheRead  Int      @default(0) @map("cache_read")
+  cacheWrite Int      @default(0) @map("cache_write")
+  costUsd    Decimal  @default(0) @map("cost_usd") @db.Decimal(12, 6)
+
+  @@id([tenantId, day, feature, model])
+  @@index([day], map: "ai_usage_day_idx")
+  @@map("ai_usage")
+}
+
+// Оценка ответа ночного ассистента клиентом (👍 / 👎 / изменил и отправил). Миграция 047.
+model RopNightFeedback {
+  tenantId       String       @map("tenant_id")
+  conversationId String       @map("conversation_id")
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  night          DateTime     @db.Date
+  replyIndex     Int          @map("reply_index")
+  verdict        String // good | bad | edited
+  comment        String?
+  original       String
+  corrected      String?
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@id([conversationId, night, replyIndex])
+  @@index([tenantId, createdAt], map: "rop_night_feedback_tenant_created_idx")
+  @@map("rop_night_feedback")
+}

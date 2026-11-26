@@ -1,0 +1,227 @@
+# Production stack для Orbita Dashboard.
+# Запуск: docker compose -f docker-compose.production.yml up -d
+# Все секреты — в /opt/orbita/.env (создаётся на сервере, не коммитится).
+# RAM-бюджет на 1GB DO droplet:
+#   postgres × 2 (evolution + orbita_app) ~ 200-400 MB
+#   redis ~ 50 MB
+#   evolution-api ~ 250 MB
+#   microservice ~ 150 MB
+# При пиках — задействует 2GB swap.
+
+name: orbita-prod
+
+services:
+  orbita-postgres:
+    image: postgres:15-alpine
+    container_name: orbita-postgres
+    restart: unless-stopped
+    mem_limit: 512m
+    memswap_limit: 512m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    environment:
+      POSTGRES_USER: orbita_app
+      POSTGRES_PASSWORD: ${ORBITA_DB_PASSWORD}
+      POSTGRES_DB: orbita_app
+    volumes:
+      - orbita_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U orbita_app"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  evolution-postgres:
+    image: postgres:15-alpine
+    container_name: orbita-evo-postgres
+    restart: unless-stopped
+    mem_limit: 384m
+    memswap_limit: 384m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    environment:
+      POSTGRES_USER: evolution
+      POSTGRES_PASSWORD: ${EVO_DB_PASSWORD}
+      POSTGRES_DB: evolution
+    volumes:
+      - evo_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U evolution"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  evolution-redis:
+    image: redis:7-alpine
+    container_name: orbita-evo-redis
+    restart: unless-stopped
+    mem_limit: 192m
+    memswap_limit: 192m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    command: redis-server --appendonly yes
+    volumes:
+      - evo_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  evolution-api:
+    image: evoapicloud/evolution-api:v2.3.7
+    container_name: orbita-evo-api
+    restart: unless-stopped
+    mem_limit: 768m
+    memswap_limit: 768m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    depends_on:
+      evolution-postgres:
+        condition: service_healthy
+      evolution-redis:
+        condition: service_healthy
+    environment:
+      SERVER_URL: ${EVOLUTION_PUBLIC_URL}
+      SERVER_PORT: 8080
+      AUTHENTICATION_API_KEY: ${EVOLUTION_API_KEY}
+      DATABASE_ENABLED: "true"
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: postgresql://evolution:${EVO_DB_PASSWORD}@evolution-postgres:5432/evolution
+      DATABASE_SAVE_DATA_INSTANCE: "true"
+      DATABASE_SAVE_DATA_NEW_MESSAGE: "true"
+      DATABASE_SAVE_MESSAGE_UPDATE: "true"
+      DATABASE_SAVE_DATA_CONTACTS: "true"
+      DATABASE_SAVE_DATA_CHATS: "true"
+      CACHE_REDIS_ENABLED: "true"
+      CACHE_REDIS_URI: redis://evolution-redis:6379/0
+      CACHE_LOCAL_ENABLED: "false"
+      LOG_LEVEL: INFO
+      LOG_COLOR: "false"
+      CONFIG_SESSION_PHONE_CLIENT: Orbita
+      QRCODE_LIMIT: 30
+    volumes:
+      - evo_instances:/evolution/instances
+      - evo_store:/evolution/store
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  microservice:
+    build:
+      context: ./microservice
+      dockerfile: Dockerfile
+    container_name: orbita-microservice
+    restart: unless-stopped
+    mem_limit: 512m
+    memswap_limit: 512m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    depends_on:
+      orbita-postgres:
+        condition: service_healthy
+      evolution-api:
+        condition: service_started
+    environment:
+      NODE_ENV: production
+      PORT: 3010
+      HOST: 0.0.0.0
+      LOG_LEVEL: info
+      DATABASE_URL: postgresql://orbita_app:${ORBITA_DB_PASSWORD}@orbita-postgres:5432/orbita_app
+      EVOLUTION_API_URL: http://evolution-api:8080
+      EVOLUTION_API_KEY: ${EVOLUTION_API_KEY}
+      WEBHOOK_PUBLIC_URL: http://microservice:3010
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      SESSION_SECRET: ${SESSION_SECRET}
+      COOKIE_NAME: orbita_admin
+      APPS_SCRIPT_API_KEY: ${APPS_SCRIPT_API_KEY}
+      MASTER_ENCRYPTION_KEY: ${MASTER_ENCRYPTION_KEY}
+      DEFAULT_TENANT_ID: ${DEFAULT_TENANT_ID:-tenant_orbita}
+      AMOCRM_OAUTH_REDIRECT_URI: ${AMOCRM_OAUTH_REDIRECT_URI:-}
+      AMOCRM_OAUTH_CLIENT_ID: ${AMOCRM_OAUTH_CLIENT_ID:-}
+      FACEBOOK_API_VERSION: v19.0
+      FACEBOOK_ACCESS_TOKEN: ${FACEBOOK_ACCESS_TOKEN:-}
+      AMOCRM_ACCESS_TOKEN: ${AMOCRM_ACCESS_TOKEN:-}
+      AMOCRM_DOMAIN: ${AMOCRM_DOMAIN:-orbita-edu.amocrm.ru}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+      ADMIN_BASE_URL: ${ADMIN_BASE_URL:-}
+      REPORT_BOT_TOKEN: ${REPORT_BOT_TOKEN:-}
+      REPORT_BOT_USERNAME: ${REPORT_BOT_USERNAME:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # Расшифровка голосовых (сервис stt ниже). Пусто — выключено.
+      STT_URL: ${STT_URL:-http://stt:9000}
+
+  # Распознавание голосовых клиентов: faster-whisper на CPU, только внутренняя сеть (порты наружу не публикуются).
+  # Данные клиентов не уходят третьим лицам. Модель качается при первом старте в том stt_models.
+  stt:
+    build:
+      context: ./stt
+    container_name: orbita-stt
+    restart: unless-stopped
+    mem_limit: 3g
+    memswap_limit: 3g
+    cpus: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    environment:
+      STT_MODEL: ${STT_MODEL:-large-v3-turbo}
+      STT_DETECT_MODEL: ${STT_DETECT_MODEL:-small}
+      STT_LANGS: ru,kk
+      STT_COMPUTE: int8
+      STT_THREADS: 3
+    volumes:
+      - stt_models:/models
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: orbita-caddy
+    restart: unless-stopped
+    mem_limit: 128m
+    memswap_limit: 128m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - evolution-api
+      - microservice
+
+volumes:
+  orbita_postgres_data:
+  evo_postgres_data:
+  evo_redis_data:
+  evo_instances:
+  evo_store:
+  caddy_data:
+  caddy_config:
+  stt_models:

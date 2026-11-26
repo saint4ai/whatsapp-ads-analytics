@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600" role="img" aria-label="Пробный урок бесплатно">
+<rect width="600" height="600" fill="#2f5bea"/>
+<circle cx="520" cy="90" r="170" fill="#c7f36b" opacity=".16"/>
+<circle cx="60" cy="560" r="140" fill="#c7f36b" opacity=".10"/>
+<text x="48" y="92" font-family="Arial,Helvetica,sans-serif" font-size="26" font-weight="700" fill="#c7f36b" letter-spacing="2">АКАДЕМИЯ НОВАЛИНГВА</text>
+<text x="48" y="300" font-family="Arial,Helvetica,sans-serif" font-size="68" font-weight="800" fill="#ffffff">Пробный урок</text>
+<text x="48" y="376" font-family="Arial,Helvetica,sans-serif" font-size="52" font-weight="800" fill="#c7f36b">бесплатно</text>
+<text x="48" y="440" font-family="Arial,Helvetica,sans-serif" font-size="26" font-weight="600" fill="#ffffff" opacity=".9">Определим уровень за 20 минут</text>
+<rect x="48" y="490" width="300" height="64" rx="32" fill="#c7f36b"/>
+<text x="198" y="531" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="26" font-weight="800" fill="#2f5bea">Написать в WhatsApp</text>
+</svg>

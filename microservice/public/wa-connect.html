@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Подключение WhatsApp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Days+One&family=Mulish:wght@400;600;700;800&display=swap">
+<style>
+  /* Бренд Radar, как у дашборда клиента: синий, лайм для акцента, Mulish, тёмная тема по системе */
+  :root{ --blue:#103cf4; --lime:#cdeb52; --on-lime:#1f1f1f; --bg:#fbfbfb; --card:#ffffff; --tile:#f6f6f6; --fg:#1f1f1f; --muted:#5e5e5e;
+         --line:rgba(31,31,31,.10); --warn:#9a5b00; --bad:#bf2519; --logo:#103cf4; --qr-bg:#ffffff;
+         --f-txt:'Mulish',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif; --f-num:'Days One','Mulish',system-ui,sans-serif }
+  @media (prefers-color-scheme: dark){ :root{ --bg:#121419; --card:#1b1e25; --tile:#242832; --fg:#f2f2f2; --muted:#a4abb8;
+         --line:rgba(255,255,255,.10); --warn:#e8b35a; --bad:#ff7a6e; --logo:#ffffff; color-scheme:dark } }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:var(--f-txt);background:var(--bg);color:var(--fg);min-height:100vh;display:flex;align-items:center;justify-content:center;
+       padding:max(24px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(24px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
+       -webkit-font-smoothing:antialiased}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:28px;max-width:440px;width:100%;padding:28px 24px 24px;display:grid;gap:18px}
+  .logo{display:block;height:30px;width:calc(30px * 273 / 96);background:var(--logo);
+        -webkit-mask:url('/brand/radar-logo-mask.png') left center / contain no-repeat;mask:url('/brand/radar-logo-mask.png') left center / contain no-repeat}
+  h1{font-size:24px;line-height:1.2;font-weight:800;margin:0;text-wrap:balance}
+  .sub{color:var(--muted);font-size:15px;margin:-8px 0 0;line-height:1.5}
+  ol{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:st}
+  ol li{counter-increment:st;display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:center;font-size:15px;line-height:1.4}
+  ol li::before{content:counter(st);width:28px;height:28px;border-radius:50%;background:var(--lime);color:var(--on-lime);
+                display:grid;place-items:center;font:400 13px var(--f-num)}
+  ol b{font-weight:800}
+  .qrbox{position:relative;width:min(272px,100%);aspect-ratio:1;margin:0 auto;border-radius:20px;background:var(--qr-bg);
+         display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 0 0 2px var(--blue) inset}
+  .qrbox img{width:90%;height:90%;image-rendering:pixelated;transition:opacity .2s}
+  .qrbox.busy img{opacity:.2}
+  .qrbox .spin{position:absolute;width:38px;height:38px;border:3px solid rgba(16,60,244,.18);border-top-color:var(--blue);border-radius:50%;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .status{font-size:15px;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:8px;min-height:22px;text-align:center}
+  .status.stale{color:var(--warn);font-weight:700}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--blue);animation:pulse 1.3s ease-in-out infinite;flex:0 0 auto}
+  @keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
+  .btn{width:100%;border:0;background:var(--tile);color:var(--fg);font:800 15px var(--f-txt);padding:14px;border-radius:16px;cursor:pointer;min-height:52px}
+  .btn:hover{filter:brightness(.97)}
+  .btn:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  .btn:disabled{opacity:.6;cursor:default}
+  details{border-top:1px solid var(--line);padding-top:14px}
+  summary{cursor:pointer;font-size:15px;color:var(--blue);font-weight:700;list-style:none}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:' ▾';}
+  details[open] summary::after{content:' ▴';}
+  details ul{margin:10px 0 0;padding-left:20px;color:var(--muted);font-size:14px;line-height:1.7}
+  .done{display:grid;gap:10px;justify-items:center;text-align:center;padding:8px 0}
+  .ok{width:64px;height:64px;border-radius:50%;background:var(--lime);display:grid;place-items:center}
+  .ok svg{width:30px;height:30px;stroke:var(--on-lime);stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .done h2{margin:0;font-size:22px;font-weight:800}
+  .done p,.errbox p{margin:0;color:var(--muted);font-size:15px;line-height:1.5}
+  .errbox{display:grid;gap:8px}
+  .errbox .why{color:var(--bad);font-weight:700}
+  .foot{font-size:13px;color:var(--muted);text-align:center}
+  @media (prefers-reduced-motion: reduce){ .dot,.qrbox .spin{animation:none} }
+</style>
+</head>
+<body>
+  <div class="card" id="card">
+    <span class="logo" role="img" aria-label="Логотип"></span>
+    <h1>Подключите WhatsApp к дашборду</h1>
+    <p class="sub">Наведите камеру WhatsApp на код. Номер подключится к аналитике за несколько секунд.</p>
+    <ol>
+      <li><span>Откройте <b>WhatsApp</b> на телефоне с нужным номером</span></li>
+      <li><span><b>Настройки → Связанные устройства</b></span></li>
+      <li><span>Нажмите <b>«Привязать устройство»</b> и наведите камеру на код</span></li>
+    </ol>
+    <div class="qrbox busy" id="qrbox"><div class="spin" id="spin"></div><img id="qr" alt="QR-код для подключения WhatsApp" style="display:none"></div>
+    <div class="status" id="status" role="status" aria-live="polite"><span class="dot"></span> Ждём подключения…</div>
+    <button class="btn" id="refresh" type="button">Обновить код</button>
+    <details id="help">
+      <summary>Код не сканируется?</summary>
+      <ul>
+        <li>Сканируйте с <b>того телефона</b>, где установлен нужный WhatsApp.</li>
+        <li>Код <b>обновляется сам</b> примерно раз в 40 секунд. Держите страницу открытой.</li>
+        <li>Камера не ловит код: нажмите <b>«Обновить код»</b> и попробуйте снова.</li>
+        <li>Проверьте, что на телефоне есть интернет.</li>
+        <li>Держите телефон в 15–20 см от экрана, без бликов.</li>
+      </ul>
+    </details>
+    <p class="foot">Код обновляется сам. Не закрывайте страницу до подключения.</p>
+  </div>
+
+<script>
+(function(){
+  var parts = location.pathname.split('/').filter(Boolean); // ['wa','connect','<token>']
+  var token = parts[parts.length - 1];
+  var qrbox = document.getElementById('qrbox');
+  var qr = document.getElementById('qr');
+  var spin = document.getElementById('spin');
+  var statusEl = document.getElementById('status');
+  var refreshBtn = document.getElementById('refresh');
+  var timer = null, done = false, lastQr = '', missCount = 0, busy = false;
+  var lastAutoRefreshAt = 0, AUTO_REFRESH_MIN_MS = 25000; // авто-регенерацию QR не чаще раза в 25с — иначе rate-limit WhatsApp
+
+  function api(path, opts){
+    return fetch('/wa/connect/' + encodeURIComponent(token) + path, opts).then(function(r){
+      if(!r.ok) throw new Error(String(r.status)); return r.json();
+    });
+  }
+  function setStatus(html, stale){ statusEl.className = 'status' + (stale ? ' stale' : ''); statusEl.innerHTML = html; }
+  function waiting(){ setStatus('<span class="dot"></span> Ждём подключения…', false); }
+
+  function showQr(dataUrl){
+    if(!dataUrl) return;
+    // missCount гасим только при ДЕЙСТВИТЕЛЬНО новом QR: повторный показ старого кода
+    // не должен прятать подсказку «Код устарел» (иначе она недостижима).
+    if(dataUrl !== lastQr){ qr.src = dataUrl; lastQr = dataUrl; missCount = 0; }
+    qr.style.display = ''; qrbox.classList.remove('busy'); spin.style.display = 'none';
+  }
+  function busyOn(){ qrbox.classList.add('busy'); spin.style.display = ''; }
+
+  function showConnected(phone){
+    done = true; if(timer) clearInterval(timer);
+    document.getElementById('card').innerHTML =
+      '<span class="logo" role="img" aria-label="Логотип"></span>'
+      + '<div class="done"><div class="ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h2>WhatsApp подключён</h2>'
+      + '<p>' + (phone ? ('Номер +' + String(phone).replace(/[^0-9]/g,'') + ' ') : '') + 'подключён к аналитике. Страницу можно закрыть.</p></div>';
+  }
+  function showError(msg){
+    if(timer) clearInterval(timer);
+    document.getElementById('card').innerHTML =
+      '<span class="logo" role="img" aria-label="Логотип"></span><h1>Ссылка не работает</h1>'
+      + '<div class="errbox"><p class="why">' + msg + '</p><p>Попросите у менеджера новую ссылку на подключение.</p></div>';
+  }
+
+  function needFresh(s){
+    if(!s.qrCode) return true;
+    if(s.expiresAt){ var t = new Date(s.expiresAt).getTime(); if(isFinite(t) && t - Date.now() < 4000) return true; }
+    return false;
+  }
+
+  // Ручное обновление (кнопка) — принудительно тянем свежий QR у Evolution.
+  function manualRefresh(){
+    if(done || busy) return;
+    busy = true; refreshBtn.disabled = true; busyOn(); setStatus('Обновляем код…', false);
+    api('/refresh', { method:'POST' }).then(function(r){
+      if(r && r.status === 'connected'){ showConnected(null); return; }
+      if(r && r.qrCode){ showQr(r.qrCode); waiting(); }
+      else if(r && r.throttled){ setStatus('Код обновляется, подождите 10–15 секунд', false); }
+      else { setStatus('Код не обновился. Нажмите «Обновить код» ещё раз', true); }
+    }).catch(function(e){
+      if(String(e.message) === '404'){ showError('Ссылка не найдена или подключение удалено.'); return; }
+      if(String(e.message) === '410'){ showError('Срок действия ссылки истёк.'); return; }
+      setStatus('Нет связи. Проверьте интернет и нажмите «Обновить код»', true);
+    }).finally(function(){ busy = false; refreshBtn.disabled = false; });
+  }
+  refreshBtn.addEventListener('click', manualRefresh);
+
+  function tick(){
+    if(done || busy) return;
+    api('/state').then(function(s){
+      if(s.status === 'connected'){ showConnected(s.phoneNumber); return; }
+      // Авто-регенерация QR — с троттлом (сервер тоже троттлит, это второй рубеж).
+      if(needFresh(s) && Date.now() - lastAutoRefreshAt >= AUTO_REFRESH_MIN_MS){
+        lastAutoRefreshAt = Date.now();
+        return api('/refresh', { method:'POST' }).then(function(r){
+          if(r){ if(r.status === 'connected'){ showConnected(null); return; } if(r.qrCode){ showQr(r.qrCode); waiting(); return; } }
+          bumpMiss(s);
+        }).catch(function(){ if(s.qrCode){ showQr(s.qrCode); } else bumpMiss(s); });
+      }
+      if(s.qrCode){ showQr(s.qrCode); waiting(); } else bumpMiss(s);
+    }).catch(function(e){
+      if(String(e.message) === '404'){ showError('Ссылка не найдена или подключение удалено.'); return; }
+      if(String(e.message) === '410'){ showError('Срок действия ссылки истёк.'); return; }
+      // сеть — тихо ретраим
+    });
+  }
+  // Если несколько раз подряд нет свежего QR (Evolution исчерпал регенерации) — подсказываем обновить вручную.
+  function bumpMiss(s){
+    missCount++;
+    if(s && s.qrCode) showQr(s.qrCode);
+    if(missCount >= 2) setStatus('Код устарел. Нажмите «Обновить код»', true);
+  }
+
+  tick();
+  timer = setInterval(tick, 4000);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1615 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сквозная аналитика WhatsApp</title>
+<style>
+  :root { --ink:#1d2523; --muted:#64706c; --line:#d8dfdc; --bg:#edf2ef; --panel:#fff; --accent:#137a5a; --danger:#b63f4a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,Arial,sans-serif}
+  header{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;background:#101816;color:#fff}
+  h1{margin:0;font-size:18px}
+  main{padding:20px;max-width:1200px;margin:0 auto}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px;box-shadow:0 4px 14px rgba(28,39,35,.06)}
+  .card h2{margin:0 0 12px;font-size:15px}
+  input,select,button{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;color:inherit;min-height:36px}
+  button{cursor:pointer;border-color:var(--accent);background:var(--accent);color:#fff;font-weight:600}
+  button.secondary{background:#fff;color:var(--ink);border-color:var(--line)}
+  button.danger{background:var(--danger);border-color:var(--danger)}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;font-size:13px;vertical-align:top}
+  th{background:#f4f7f5;font-size:12px;color:var(--muted)}
+  .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700}
+  .b-ok{background:#e6f2ec;color:var(--accent)}
+  .b-bad{background:#f7e7e9;color:var(--danger)}
+  .b-mid{background:#fff5cc;color:#7c5b00}
+  .qr-box{display:flex;flex-direction:column;align-items:center;gap:8px}
+  .qr-box img{max-width:280px;border:1px solid var(--line);border-radius:8px}
+  .pair{font:600 28px/1.2 ui-monospace,monospace;letter-spacing:.2em;background:#f4f7f5;padding:14px 18px;border-radius:8px;border:1px dashed var(--line)}
+  .small{color:var(--muted);font-size:12px}
+  pre{background:#f4f7f5;padding:8px;border-radius:6px;overflow:auto;font-size:11px;max-height:240px}
+  .tab-bar{display:flex;gap:6px;margin-bottom:12px}
+  .tab-bar button{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .tab-bar button.active{background:#101816;color:#fff;border-color:#101816}
+  .empty{padding:24px;text-align:center;color:var(--muted)}
+  .login-screen{display:flex;align-items:center;justify-content:center;min-height:100vh}
+  .login-card{background:#fff;padding:32px;border-radius:10px;width:320px;box-shadow:0 8px 30px rgba(0,0,0,.1)}
+  .login-card h1{color:var(--ink);font-size:20px;margin:0 0 16px}
+  .login-card input{width:100%;margin-bottom:12px;text-align:center;letter-spacing:.4em;font-size:18px}
+  .login-card button{width:100%}
+  .err{color:var(--danger);font-size:12px;margin-top:6px}
+  .input-error{border-color:var(--danger) !important;background:#fff5f5}
+  .field-hint{font-size:11px;color:var(--muted);margin-top:-4px;margin-bottom:8px;min-height:14px}
+  .field-hint.bad{color:var(--danger)}
+  .health-banner{background:var(--danger);color:#fff;padding:10px 16px;text-align:center;font-size:13px;font-weight:600}
+  /* Pairing code countdown */
+  .pair-meta{display:flex;align-items:center;gap:12px;margin-top:8px}
+  .pair-meta .countdown{font-size:13px;color:var(--muted)}
+  .pair-meta .countdown.expired{color:var(--danger);font-weight:600}
+  /* Toast-уведомления */
+  #toasts{position:fixed;top:16px;right:16px;display:flex;flex-direction:column;gap:8px;z-index:9999;pointer-events:none}
+  .toast{pointer-events:auto;background:#fff;border-left:4px solid var(--accent);padding:10px 14px;border-radius:6px;
+         box-shadow:0 6px 20px rgba(0,0,0,.12);min-width:260px;max-width:380px;font-size:13px;
+         animation:slideIn .2s ease-out;cursor:pointer}
+  .toast.error{border-left-color:var(--danger)}
+  .toast.warn{border-left-color:#c89000}
+  .toast.success{border-left-color:var(--accent)}
+  .toast b{display:block;margin-bottom:2px}
+  @keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+
+  /* ─────── UX: визуальная обратная связь ─────── */
+  /* Top progress bar — индикатор активных fetch'ей (NProgress-style) */
+  #top-progress{position:fixed;top:0;left:0;right:0;height:3px;background:transparent;z-index:10000;pointer-events:none;overflow:hidden}
+  #top-progress::after{content:'';display:block;height:100%;background:var(--accent);width:0;transition:width .25s ease, opacity .3s ease;box-shadow:0 0 8px var(--accent)}
+  #top-progress.active::after{width:80%}
+  #top-progress.done::after{width:100%;opacity:0}
+
+  /* Button feedback */
+  button{transition:transform .08s ease, background-color .15s ease, opacity .15s ease}
+  button:not([disabled]):active{transform:scale(0.97)}
+  button[disabled]{opacity:.55;cursor:not-allowed;transform:none}
+
+  /* Inline spinner (внутри кнопки) */
+  .spinner{display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;
+           animation:spin .65s linear infinite;vertical-align:-1px;margin-right:6px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* Skeleton shimmer для таблиц/карточек во время первой загрузки */
+  .skeleton{background:linear-gradient(90deg,#e8ede9 25%,#f4f7f5 50%,#e8ede9 75%);background-size:200% 100%;
+            animation:shimmer 1.5s infinite;border-radius:4px;height:14px;display:inline-block;width:100%}
+  .skeleton.short{width:60%}
+  .skeleton.tiny{width:30%;height:10px}
+  @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+  .skeleton-row td{padding:10px 8px}
+
+  /* Stale-data hint (показывается на закэшированных данных пока в фоне идёт refresh) */
+  .stale-hint{display:inline-block;margin-left:8px;font-size:11px;color:var(--muted)}
+
+  /* Page loader (полноэкранный — для первой загрузки) */
+  .page-loader{display:flex;align-items:center;justify-content:center;min-height:200px;color:var(--muted);gap:10px}
+  .page-loader .spinner{width:18px;height:18px;border-width:2px;color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="top-progress"></div>
+<div id="app"></div>
+<div id="toasts"></div>
+
+<script type="module">
+const $ = (sel,el=document)=>el.querySelector(sel);
+const $$ = (sel,el=document)=>Array.from(el.querySelectorAll(sel));
+const fmt = (v)=>v==null?'—':String(v);
+const fmtDate = (s)=>s?new Date(s).toLocaleString('ru-RU'):'—';
+const html = (strings, ...values) => {
+  // tagged template для удобства
+  return strings.reduce((acc,s,i)=>acc+s+(values[i]==null?'':values[i]), '');
+};
+const escape = (s)=>String(s??'').replace(/[<>&"']/g, c=>({ '<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ───── Top progress bar (refcounter активных запросов) ─────
+let activeRequests = 0;
+let progressDoneTimer = null;
+function progressStart() {
+  activeRequests++;
+  const el = document.getElementById('top-progress');
+  if (!el) return;
+  if (progressDoneTimer) { clearTimeout(progressDoneTimer); progressDoneTimer = null; }
+  el.classList.remove('done');
+  el.classList.add('active');
+}
+function progressEnd() {
+  activeRequests = Math.max(0, activeRequests - 1);
+  if (activeRequests > 0) return;
+  const el = document.getElementById('top-progress');
+  if (!el) return;
+  el.classList.remove('active');
+  el.classList.add('done');
+  progressDoneTimer = setTimeout(() => el.classList.remove('done'), 400);
+}
+
+// ───── withLoading: disable + spinner + execute + restore ─────
+async function withLoading(btnOrEvent, fn, label = 'Выполняется...') {
+  const btn = btnOrEvent?.currentTarget || btnOrEvent;
+  if (!btn || !btn.tagName) return await fn();
+  if (btn.disabled) return; // защита от двойных кликов
+  const orig = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = `<span class="spinner"></span>${escape(label)}`;
+  try {
+    return await fn();
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = orig;
+  }
+}
+
+// ───── Кэш + in-flight dedup для GET-запросов ─────
+const apiCache = new Map();      // path → {data, expiresAt}
+const apiInflight = new Map();   // path → Promise
+const CACHE_TTL_MS = 5_000;      // stale-while-revalidate window
+
+function apiInvalidate(pathPattern) {
+  // Сбросить кэш по подстроке (после mutation)
+  for (const k of apiCache.keys()) {
+    if (typeof pathPattern === 'string' ? k.includes(pathPattern) : pathPattern.test(k)) {
+      apiCache.delete(k);
+    }
+  }
+}
+
+// Toast: kind = 'success'|'error'|'warn'|'info'. Возвращает функцию dismiss.
+function toast(kind, title, msg, ttlMs = 5000) {
+  const el = document.createElement('div');
+  el.className = 'toast ' + (kind || 'info');
+  el.innerHTML = `<b>${escape(title || '')}</b>${msg ? escape(msg) : ''}`;
+  el.addEventListener('click', () => el.remove());
+  $('#toasts').appendChild(el);
+  const t = setTimeout(() => el.remove(), ttlMs);
+  return () => { clearTimeout(t); el.remove(); };
+}
+
+// HTTP wrapper raw — без progress/cache/dedup, делает только retry+auth логику.
+// Используется api() ниже как обёрнутая версия.
+async function _apiRaw(path, opts = {}) {
+  const maxRetries = opts.retry === false ? 0 : 2;
+  let attempt = 0;
+  let lastErr;
+  while (attempt <= maxRetries) {
+    try {
+      const res = await fetch(path, {
+        method: opts.method ?? 'GET',
+        // Content-Type только когда реально шлём body — иначе Fastify отбивает с
+        // "Body cannot be empty when content-type is set to 'application/json'".
+        headers: opts.body ? { 'Content-Type': 'application/json' } : {},
+        body: opts.body ? JSON.stringify(opts.body) : undefined,
+        credentials: 'same-origin',
+      });
+      const data = await res.json().catch(()=>({}));
+      if (res.ok) return data;
+      // 401 — сессия истекла
+      if (res.status === 401 && state.authed) {
+        state.authed = false;
+        toast('warn', 'Сессия истекла', 'Войдите заново');
+        render();
+        throw new Error('unauthorized');
+      }
+      // 429 — rate limit. Читаем reset, бросаем без retry
+      if (res.status === 429) {
+        const reset = res.headers.get('x-ratelimit-reset');
+        const min = reset ? Math.ceil(Number(reset) / 60) : 15;
+        throw new Error(`Слишком много запросов. Подождите ~${min} мин`);
+      }
+      // 5xx — retry с backoff
+      if (res.status >= 500 && attempt < maxRetries) {
+        await new Promise(r => setTimeout(r, 500 * Math.pow(2, attempt)));
+        attempt++;
+        continue;
+      }
+      throw new Error(data.message || data.error || `HTTP ${res.status}`);
+    } catch (e) {
+      // Network error → retry
+      const isNetwork = e instanceof TypeError; // fetch fails throw TypeError
+      if (isNetwork && attempt < maxRetries) {
+        await new Promise(r => setTimeout(r, 500 * Math.pow(2, attempt)));
+        attempt++;
+        lastErr = e;
+        continue;
+      }
+      if (isNetwork) throw new Error('Нет связи с сервером. Проверьте интернет');
+      throw e;
+    }
+  }
+  throw lastErr;
+}
+
+/**
+ * Public API wrapper — добавляет:
+ *   - top-progress refcount (показывает полоску загрузки)
+ *   - in-flight dedup: одинаковые GET-запросы во время полёта используют один Promise
+ *   - 5-сек кэш для GET (stale-while-revalidate)
+ *   - mutation cache invalidation: POST/PUT/DELETE сбрасывают кэш
+ *
+ * opts.cache=false — отключить кэш для этого вызова (например для /admin/me после login).
+ * opts.invalidate='/admin/instances' — сбросить кэш по подстроке после успеха.
+ */
+async function api(path, opts = {}) {
+  const method = opts.method ?? 'GET';
+  const cacheKey = method + ' ' + path;
+
+  // Кэш-хит для GET (если не отключён)
+  if (method === 'GET' && opts.cache !== false) {
+    const cached = apiCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.data;
+    }
+    // In-flight dedup
+    if (apiInflight.has(cacheKey)) {
+      return apiInflight.get(cacheKey);
+    }
+  }
+
+  progressStart();
+  const promise = _apiRaw(path, opts).then(data => {
+    if (method === 'GET' && opts.cache !== false) {
+      apiCache.set(cacheKey, { data, expiresAt: Date.now() + CACHE_TTL_MS });
+    }
+    if (opts.invalidate) apiInvalidate(opts.invalidate);
+    return data;
+  }).finally(() => {
+    progressEnd();
+    if (method === 'GET') apiInflight.delete(cacheKey);
+  });
+
+  if (method === 'GET' && opts.cache !== false) {
+    apiInflight.set(cacheKey, promise);
+  }
+  return promise;
+}
+
+const state = {
+  authed: false,
+  tab: 'instances',
+  instances: [],
+  conversations: [],
+  events: [],
+  selectedConv: null,
+  qrModal: null,
+  notifications: null,
+  health: { evolution: true, db: true }, // updates from /health
+  unmatched: { items: [], stats: { unresolved: 0, resolved: 0 } },
+  unmatchedFilter: 'unresolved',
+  amoMapping: { pipelines: [], loading: false, error: null, dirty: false }, // pipelines = list from GET /admin/amo/pipelines
+  organic: { conversations: [], ads: [] }, // organic-таб: чаты без CTWA + список ads для ручного присвоения
+  groups: [],                              // CohortGroup[] из GET /admin/groups
+  schedule: [],                            // ScheduledPost[] текущей когорты из GET /admin/schedule
+  dohodimost: null,                        // { registered, joined, nudged } из GET /admin/dohodimost
+  loading: { instances: false, conversations: false, events: false, unmatched: false, notifications: false, amoMapping: false, organic: false, groups: false, schedule: false, dohodimost: false },
+};
+
+// Skeleton-rows для табличной загрузки. Возвращает HTML с N плейсхолдер-строками.
+function skeletonRows(cols, n = 5) {
+  let rows = '';
+  for (let i = 0; i < n; i++) {
+    rows += '<tr class="skeleton-row">';
+    for (let j = 0; j < cols; j++) {
+      rows += `<td><span class="skeleton ${j === 0 ? '' : 'short'}"></span></td>`;
+    }
+    rows += '</tr>';
+  }
+  return rows;
+}
+
+// Validators для имени и номера (mirror'ит zod на backend'е)
+const validateName = (s) => /^[a-z0-9_]{2,64}$/.test(s) ? null : 'a-z, 0-9, _ — мин. 2 символа';
+const validatePhone = (s) => !s ? null : (/^\d{10,15}$/.test(s) ? null : '10-15 цифр без + и пробелов');
+
+async function checkHealth() {
+  try {
+    const r = await fetch('/health', { credentials: 'same-origin' }).then(r => r.json());
+    // /health отдаёт либо {evolution:true,db:'ok'} (старый формат), либо {evolution:{ok:true},db:{ok:true}} (новый).
+    state.health = {
+      evolution: typeof r.evolution === 'object' ? !!r.evolution?.ok : !!r.evolution,
+      db: typeof r.db === 'object' ? !!r.db?.ok : (r.db === 'ok'),
+    };
+  } catch { state.health = { evolution: false, db: false }; }
+}
+
+async function checkAuth() {
+  const r = await api('/admin/me');
+  state.authed = r.authenticated;
+}
+
+async function loadInstances() {
+  state.loading.instances = true;
+  try {
+    const r = await api('/admin/instances');
+    state.instances = r.instances;
+  } finally { state.loading.instances = false; }
+}
+
+async function loadConversations() {
+  state.loading.conversations = true;
+  try {
+    const r = await api('/admin/conversations?limit=100');
+    state.conversations = r.conversations;
+  } finally { state.loading.conversations = false; }
+}
+
+async function loadOrganic() {
+  state.loading.organic = true;
+  try {
+    const [convR, adsR] = await Promise.all([
+      api('/admin/conversations/organic?limit=100'),
+      api('/admin/ads/known'),
+    ]);
+    state.organic = { conversations: convR.conversations, ads: adsR.ads };
+  } finally { state.loading.organic = false; }
+}
+
+async function loadEvents() {
+  state.loading.events = true;
+  try {
+    const r = await api('/admin/events?limit=50');
+    state.events = r.events;
+  } finally { state.loading.events = false; }
+}
+
+async function loadUnmatched(status = 'unresolved') {
+  state.loading.unmatched = true;
+  try {
+    const r = await api('/admin/unmatched?status=' + status + '&limit=200');
+    state.unmatched = r;
+  } finally { state.loading.unmatched = false; }
+}
+
+async function loadNotifications() {
+  state.loading.notifications = true;
+  try {
+    const r = await api('/admin/telegram/info');
+    state.notifications = r;
+  } finally { state.loading.notifications = false; }
+}
+
+async function loadGroups() {
+  state.loading.groups = true;
+  try {
+    const r = await api('/admin/groups');
+    state.groups = r.groups;
+  } finally { state.loading.groups = false; }
+}
+
+async function loadSchedule() {
+  state.loading.schedule = true;
+  try {
+    const r = await api('/admin/schedule');
+    state.schedule = r.posts;
+  } finally { state.loading.schedule = false; }
+}
+
+async function loadDohodimost() {
+  state.loading.dohodimost = true;
+  try {
+    const r = await api('/admin/dohodimost');
+    state.dohodimost = r;
+  } finally { state.loading.dohodimost = false; }
+}
+
+function renderLogin(errorMsg) {
+  return html`
+    <div class="login-screen">
+      <div class="login-card">
+        <h1>Сквозная аналитика WhatsApp</h1>
+        <input id="password" type="password" placeholder="Код" autocomplete="off" autofocus>
+        <button id="login-btn">Войти</button>
+        ${errorMsg ? `<div class="err">${escape(errorMsg)}</div>`: ''}
+      </div>
+    </div>
+  `;
+}
+
+function bindLogin() {
+  const pw = $('#password');
+  const btn = $('#login-btn');
+  const submit = () => withLoading(btn, async () => {
+    try {
+      await api('/admin/login', { method: 'POST', body: { password: pw.value } });
+      state.authed = true;
+      apiInvalidate('/admin/'); // сбросить кэш чтобы me/instances/conv не отдали 401-стейты
+      await refreshTab();
+      render();
+    } catch (e) {
+      $('#app').innerHTML = renderLogin(e.message);
+      bindLogin();
+    }
+  }, 'Входим…');
+  btn?.addEventListener('click', submit);
+  pw?.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
+}
+
+function statusBadge(s) {
+  const cls = s === 'connected' ? 'b-ok' : (s === 'connecting' || s === 'pending') ? 'b-mid' : 'b-bad';
+  return `<span class="badge ${cls}">${escape(s)}</span>`;
+}
+
+function renderInstances() {
+  const rows = state.instances.map(i => {
+    const orphanBadge = i.orphan ? '<span class="badge b-mid" title="Есть в Evolution, нет в нашей БД">orphan</span>' : '';
+    return `
+    <tr>
+      <td><b>${escape(i.instanceName)}</b> ${orphanBadge}<div class="small">${i.id.startsWith('evo:') ? 'нет в БД' : 'id: ' + escape(i.id.slice(0,8)) + '…'}</div></td>
+      <td>${statusBadge(i.evolutionStatus ?? i.status)}</td>
+      <td>${fmt(i.evolutionPhone || i.phoneNumber)}</td>
+      <td>${fmt(i.evolutionProfileName)}</td>
+      <td class="small">${fmtDate(i.lastConnectedAt)}</td>
+      <td>
+        ${i.orphan ? '' : `<button data-act="link" data-name="${escape(i.instanceName)}">🔗 Ссылка клиенту</button>`}
+        ${i.orphan ? '' : `<button class="secondary" data-act="qr" data-name="${escape(i.instanceName)}" title="Подключить прямо тут (QR/код в админке)">QR тут</button>`}
+        ${i.orphan ? '' : `<button class="secondary" data-act="logout" data-name="${escape(i.instanceName)}">Отключить</button>`}
+        <button class="danger" data-act="del" data-name="${escape(i.instanceName)}">Удалить</button>
+      </td>
+    </tr>`;
+  }).join('');
+
+  return html`
+    <div class="card">
+      <h2>Создать инстанс</h2>
+      <div class="row">
+        <div style="flex:1;min-width:200px">
+          <input id="new-name" placeholder="имя_инстанса (a-z, 0-9, _)" style="width:100%">
+          <div class="field-hint" id="new-name-hint">a-z, 0-9, _ — мин. 2 символа</div>
+        </div>
+        <div style="flex:1;min-width:200px">
+          <input id="new-phone" placeholder="номер для pair (опц., только цифры, без +)" style="width:100%">
+          <div class="field-hint" id="new-phone-hint">10-15 цифр без + и пробелов (опционально)</div>
+        </div>
+        <button id="create-btn" disabled>Создать</button>
+      </div>
+      <div class="small">Пустое поле «номер» = QR-режим. Заполненное = pair-by-phone-code.</div>
+    </div>
+    <div class="card">
+      <h2 style="margin:0 0 12px">Инстансы (${state.instances.length})</h2>
+      ${state.loading.instances && state.instances.length === 0 ? `
+        <table>
+          <thead><tr><th>Имя</th><th>Статус</th><th>Номер</th><th>Профиль</th><th>Connected</th><th></th></tr></thead>
+          <tbody>${skeletonRows(6, 3)}</tbody>
+        </table>
+      ` : state.instances.length === 0 ? '<div class="empty">Пока нет инстансов</div>' : `
+        <table>
+          <thead><tr><th>Имя</th><th>Статус</th><th>Номер</th><th>Профиль</th><th>Connected</th><th></th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `}
+    </div>
+  `;
+}
+
+function bindInstances() {
+  // Inline-валидация: красный border + hint + блокировка кнопки если есть ошибки
+  const nameInp = $('#new-name'), phoneInp = $('#new-phone'), btn = $('#create-btn');
+  const nameHint = $('#new-name-hint'), phoneHint = $('#new-phone-hint');
+  const validateForm = () => {
+    const nameErr = validateName(nameInp.value.trim());
+    const phoneErr = validatePhone(phoneInp.value.trim());
+    nameInp.classList.toggle('input-error', nameErr !== null && nameInp.value.length > 0);
+    phoneInp.classList.toggle('input-error', phoneErr !== null);
+    nameHint.textContent = nameErr ?? '✓ ок';
+    nameHint.classList.toggle('bad', nameErr !== null && nameInp.value.length > 0);
+    phoneHint.textContent = phoneErr ?? (phoneInp.value ? '✓ ок' : '10-15 цифр без + и пробелов (опционально)');
+    phoneHint.classList.toggle('bad', phoneErr !== null);
+    btn.disabled = nameErr !== null || phoneErr !== null;
+  };
+  nameInp.addEventListener('input', validateForm);
+  phoneInp.addEventListener('input', validateForm);
+  validateForm();
+
+  btn?.addEventListener('click', () => withLoading(btn, async () => {
+    const instanceName = nameInp.value.trim();
+    const numberRaw = phoneInp.value.trim();
+    if (validateName(instanceName) || validatePhone(numberRaw)) return;
+    try {
+      const r = await api('/admin/instances', {
+        method: 'POST',
+        body: { instanceName, ...(numberRaw ? { number: numberRaw } : {}) },
+        invalidate: '/admin/instances',
+      });
+      await loadInstances();
+      state.qrModal = { instanceName, qrCode: r.qrCode, pairingCode: r.pairingCode };
+      render();
+      toast('success', 'Инстанс создан', r.pairingCode ? 'Покажите код клиенту' : 'Отсканируйте QR');
+    } catch (e) {
+      const msg = e.message || '';
+      let friendly = msg;
+      if (/already exists|already in use/i.test(msg)) {
+        friendly = `Инстанс «${instanceName}» уже существует — обновите страницу и нажмите «Подключить» в списке`;
+      }
+      toast('error', 'Не удалось создать', friendly);
+    } finally {
+      validateForm(); // восстановит disabled-состояние по правилам валидации
+    }
+  }, 'Создаём…'));
+
+  $$('button[data-act="qr"]').forEach(btn => {
+    btn.addEventListener('click', () => withLoading(btn, async () => {
+      const name = btn.dataset.name;
+      try {
+        const r = await api('/admin/instances/' + encodeURIComponent(name) + '/qr');
+        state.qrModal = { instanceName: name, qrCode: r.qrCode, pairingCode: r.pairingCode };
+        render();
+      } catch (e) { toast('error', 'Не удалось получить QR', e.message); }
+    }, 'Подключаем…'));
+  });
+
+  // Основной способ (Wuzzup-стиль): ссылку клиенту — он сам открывает и сканирует QR.
+  $$('button[data-act="link"]').forEach(btn => {
+    btn.addEventListener('click', () => withLoading(btn, async () => {
+      const name = btn.dataset.name;
+      try {
+        const r = await api('/admin/instances/' + encodeURIComponent(name) + '/connect-link');
+        state.linkModal = { instanceName: name, url: r.connectUrl };
+        render();
+        try { await navigator.clipboard.writeText(r.connectUrl); toast('success', 'Ссылка скопирована', 'Отправьте клиенту'); } catch (e) {}
+      } catch (e) { toast('error', 'Не удалось создать ссылку', e.message); }
+    }, 'Создаём ссылку…'));
+  });
+
+  $$('button[data-act="logout"]').forEach(btn => {
+    btn.addEventListener('click', () => withLoading(btn, async () => {
+      if (!confirm('Отключить ' + btn.dataset.name + '? WhatsApp-сессия разорвётся, потом можно подключить заново.')) return;
+      try {
+        await api('/admin/instances/' + encodeURIComponent(btn.dataset.name) + '/logout', {
+          method: 'POST', invalidate: '/admin/instances',
+        });
+        await loadInstances();
+        render();
+        toast('success', 'Отключено', btn.dataset.name);
+      } catch (e) { toast('error', 'Не удалось отключить', e.message); }
+    }, 'Отключаем…'));
+  });
+
+  $$('button[data-act="del"]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const name = btn.dataset.name;
+      // Двойная защита: показываем что инстанс делает (статус) + просим ввести имя.
+      // Soft-delete: переписки сохраняются, можно восстановить через /restore.
+      const confirmed = prompt(
+        `Удалить инстанс "${name}"?\n\n` +
+        `Это soft-delete: WhatsApp-сессия разорвётся, но переписки и атрибуция останутся в БД (можно восстановить).\n\n` +
+        `Введи имя инстанса для подтверждения:`,
+        ''
+      );
+      if (confirmed !== name) {
+        if (confirmed !== null) toast('warn', 'Не подтверждено', 'Имя не совпало');
+        return;
+      }
+      await withLoading(btn, async () => {
+        try {
+          const r = await api('/admin/instances/' + encodeURIComponent(name), {
+            method: 'DELETE', invalidate: '/admin/instances',
+          });
+          await loadInstances();
+          render();
+          const preservedMsg = r.preserved
+            ? `${r.preserved.conversations} переписок / ${r.preserved.messages} сообщений сохранены`
+            : (r.action === 'orphan_cleanup' ? 'Orphan очищен' : 'Удалено');
+          toast('success', `${name} удалён (soft)`, preservedMsg);
+        } catch (e) { toast('error', 'Не удалось удалить', e.message); }
+      }, 'Удаляем…');
+    });
+  });
+}
+
+function renderQrModal() {
+  if (!state.qrModal) return '';
+  const { instanceName, qrCode, pairingCode } = state.qrModal;
+  return html`
+    <div class="card" style="border:2px solid var(--accent)">
+      <div class="row" style="justify-content:space-between">
+        <h2>${escape(instanceName)} <span id="pair-status" class="badge b-mid" style="font-size:11px;margin-left:8px">connecting</span></h2>
+        <button class="secondary" id="close-qr">Закрыть</button>
+      </div>
+      <div class="qr-box">
+        ${pairingCode ? `
+          <div class="small">Pair-code (попроси клиента ввести в WhatsApp → Связанные устройства → Связать по номеру телефона):</div>
+          <div class="pair">${escape(pairingCode)}</div>
+          <div class="pair-meta">
+            <span class="countdown" id="pair-countdown" data-name="${escape(instanceName)}">Действителен ещё ~45с</span>
+            <button class="secondary" id="pair-refresh" data-name="${escape(instanceName)}">Обновить код</button>
+            <span class="small" id="pair-auto-info"></span>
+          </div>
+        ` : ''}
+        ${qrCode ? `
+          <div class="small">Или QR-код (Связанные устройства → Связать новое):</div>
+          <img src="${escape(qrCode)}" alt="QR">
+        ` : ''}
+        ${(!qrCode && !pairingCode) ? '<div class="empty">Ни QR, ни pair-code не получены — попробуй обновить</div>' : ''}
+      </div>
+    </div>
+  `;
+}
+
+function renderLinkModal() {
+  if (!state.linkModal) return '';
+  const { instanceName, url } = state.linkModal;
+  return html`
+    <div class="card" style="border:2px solid var(--accent)">
+      <div class="row" style="justify-content:space-between">
+        <h2>🔗 Ссылка для клиента · ${escape(instanceName)}</h2>
+        <button class="secondary" id="close-link">Закрыть</button>
+      </div>
+      <div class="small" style="margin-bottom:8px">Отправьте эту ссылку клиенту. Он откроет её (лучше на компьютере) → увидит QR → отсканирует в WhatsApp (Связанные устройства → Связать новое) → подключится. Ссылка живёт 24ч, QR на странице обновляется сам.</div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <input id="link-url" readonly value="${escape(url)}" style="flex:1;min-width:280px;font-size:13px" onclick="this.select()">
+        <button id="copy-link">Скопировать</button>
+        <a href="${escape(url)}" target="_blank" rel="noopener"><button class="secondary">Открыть</button></a>
+      </div>
+    </div>
+  `;
+}
+
+// qrAutoRefreshCount — сколько раз код обновлялся автоматически.
+// Лимит 3, потом ждём manual click. Защита от WhatsApp ban при долгом окне.
+// Reset на manual click и при открытии нового модала.
+let qrPollTimer = null, qrCountdownTimer = null, qrPairOpenedAt = 0, qrAutoRefreshCount = 0;
+const QR_AUTO_REFRESH_LIMIT = 3;
+
+// Refresh pair-code (manual или auto).
+// - Бэкенд имеет cooldown 5с. Дублируем на фронте дизейблом кнопки чтобы юзер видел что ждать.
+// - WhatsApp может забанить номер за частые повторы — поэтому НЕ убираем cooldown.
+// - При manual click сбрасываем счётчик auto-refresh (юзер сам решил обновить).
+async function refreshPairCode(name, isAuto = false) {
+  const btn = document.getElementById('pair-refresh');
+  if (btn?.disabled && !isAuto) return;
+  if (!isAuto) qrAutoRefreshCount = 0; // ручное обновление = сброс счётчика
+  if (btn) {
+    btn.disabled = true;
+    const origText = btn.textContent;
+    btn.textContent = isAuto ? 'Авто-обновление…' : 'Обновляем…';
+    setTimeout(() => { btn.disabled = false; btn.textContent = origText; }, 5500);
+  }
+  try {
+    const r = await api('/admin/instances/' + encodeURIComponent(name) + '/qr', { retry: false });
+    state.qrModal = { instanceName: name, qrCode: r.qrCode, pairingCode: r.pairingCode };
+    qrPairOpenedAt = Date.now();
+    render();
+    if (r.pairingCode || r.qrCode) {
+      toast('success', isAuto ? 'Код обновлён авто' : 'Код обновлён', '');
+    } else {
+      toast('warn', 'Код не получен', 'Evolution не вернул новый код — попробуй через 5с');
+    }
+  } catch (e) {
+    // 429 cooldown — отдельная плашка
+    if ((e.message || '').includes('rate_limit') || (e.message || '').includes('Подожди')) {
+      toast('warn', 'Слишком часто', e.message);
+    } else {
+      toast('error', 'Не удалось обновить', e.message);
+    }
+  }
+}
+
+function bindLinkModal() {
+  $('#close-link')?.addEventListener('click', () => { state.linkModal = null; render(); });
+  $('#copy-link')?.addEventListener('click', async () => {
+    const url = state.linkModal?.url || '';
+    try { await navigator.clipboard.writeText(url); toast('success', 'Скопировано', 'Отправьте клиенту'); }
+    catch (e) { const el = $('#link-url'); if (el) { el.select(); document.execCommand('copy'); toast('success', 'Скопировано', ''); } }
+  });
+}
+
+function bindQrModal() {
+  if (!qrPairOpenedAt) {
+    qrPairOpenedAt = Date.now();
+    qrAutoRefreshCount = 0; // новый модал = сброс auto-счётчика
+  }
+
+  $('#close-qr')?.addEventListener('click', () => {
+    state.qrModal = null;
+    qrPairOpenedAt = 0;
+    qrAutoRefreshCount = 0;
+    if (qrPollTimer) { clearInterval(qrPollTimer); qrPollTimer = null; }
+    if (qrCountdownTimer) { clearInterval(qrCountdownTimer); qrCountdownTimer = null; }
+    render();
+  });
+
+  $('#pair-refresh')?.addEventListener('click', () => refreshPairCode($('#pair-refresh').dataset.name, false));
+
+  // Countdown для pair-кода (45 сек). При expiry — auto-refresh до 3 раз.
+  // Защита от WhatsApp ban: после 3 auto-обновлений ждём manual click.
+  if (qrCountdownTimer) clearInterval(qrCountdownTimer);
+  let autoTriggered = false;
+  qrCountdownTimer = setInterval(() => {
+    const el = $('#pair-countdown');
+    if (!el) { clearInterval(qrCountdownTimer); qrCountdownTimer = null; return; }
+    const left = Math.max(0, 45 - Math.floor((Date.now() - qrPairOpenedAt) / 1000));
+    const autoInfoEl = $('#pair-auto-info');
+    if (left > 0) {
+      el.textContent = `Действителен ещё ~${left}с`;
+      el.classList.remove('expired');
+      autoTriggered = false;
+      if (autoInfoEl) {
+        autoInfoEl.textContent = qrAutoRefreshCount > 0
+          ? `(авто-обновлено ${qrAutoRefreshCount}/${QR_AUTO_REFRESH_LIMIT})` : '';
+      }
+    } else if (!autoTriggered) {
+      autoTriggered = true;
+      if (qrAutoRefreshCount < QR_AUTO_REFRESH_LIMIT && state.qrModal) {
+        qrAutoRefreshCount++;
+        el.textContent = 'Обновляем код…';
+        const name = state.qrModal.instanceName;
+        refreshPairCode(name, true);
+      } else {
+        el.textContent = 'Код истёк — лимит авто-обновлений (3). Обнови вручную.';
+        el.classList.add('expired');
+        if (autoInfoEl) autoInfoEl.textContent = '⚠ если жмёшь часто — WhatsApp может забанить pair на 30+ мин';
+      }
+    }
+  }, 1000);
+
+  // Опрос статуса каждые 4 сек пока модалка открыта. Также обновляет статус-бэйдж.
+  if (qrPollTimer) clearInterval(qrPollTimer);
+  qrPollTimer = setInterval(async () => {
+    if (!state.qrModal) { clearInterval(qrPollTimer); qrPollTimer = null; return; }
+    try {
+      await loadInstances();
+      const inst = state.instances.find(i => i.instanceName === state.qrModal.instanceName);
+      if (!inst) return;
+
+      // Live status badge
+      const badge = $('#pair-status');
+      if (badge) {
+        const s = inst.evolutionStatus || inst.status || 'unknown';
+        const map = {
+          'connected':   { cls: 'b-ok',  text: '🟢 connected' },
+          'connecting':  { cls: 'b-mid', text: '🟡 connecting…' },
+          'disconnected':{ cls: 'b-bad', text: '🔴 disconnected' },
+          'missing':     { cls: 'b-bad', text: '⚠ missing in evolution' },
+        };
+        const v = map[s] || { cls: 'b-mid', text: s };
+        badge.className = 'badge ' + v.cls;
+        badge.style.fontSize = '11px';
+        badge.style.marginLeft = '8px';
+        badge.textContent = v.text;
+      }
+
+      if (inst.evolutionStatus === 'connected' || inst.status === 'connected') {
+        state.qrModal = null;
+        qrPairOpenedAt = 0;
+        qrAutoRefreshCount = 0;
+        clearInterval(qrPollTimer); qrPollTimer = null;
+        clearInterval(qrCountdownTimer); qrCountdownTimer = null;
+        toast('success', 'Подключено!', `${inst.instanceName} → ${inst.evolutionPhone || ''}`);
+        render();
+      }
+    } catch (_) { /* network blip — silent */ }
+  }, 4000);
+}
+
+function renderConversations() {
+  if (state.selectedConv) {
+    const c = state.selectedConv;
+    const messages = (c.messages ?? []).map(m => `
+      <tr>
+        <td class="small">${fmtDate(m.timestamp)}</td>
+        <td>${m.fromMe ? '↗' : '↙'}</td>
+        <td>${escape(m.type)}</td>
+        <td>${escape(m.text ?? '')}</td>
+        <td class="small">${m.sourceAdId ? 'ad: ' + escape(m.sourceAdId.slice(0,12)) : ''}</td>
+      </tr>
+    `).join('');
+    return html`
+      <div class="card">
+        <button class="secondary" id="back-btn">← Назад к списку</button>
+      </div>
+      <div class="card">
+        <h2>${escape(c.contactName ?? c.contactPhone ?? c.chatId)}</h2>
+        <div class="grid">
+          <div><b>Phone:</b> ${escape(c.contactPhone ?? '—')}</div>
+          <div><b>Push name:</b> ${escape(c.contactPushName ?? '—')}</div>
+          <div><b>Сообщений:</b> ${c.messagesCount}</div>
+          <div><b>TTFR:</b> ${fmtDate(c.firstResponseAt)}</div>
+        </div>
+        <h3 style="margin-top:14px;font-size:13px;color:var(--muted)">Название креатива</h3>
+        <div class="grid">
+          <div><b>Ad ID:</b> ${escape(c.sourceAdId ?? '—')}</div>
+          <div><b>Ad name:</b> ${escape(c.sourceAdName ?? '—')}</div>
+          <div><b>AdSet:</b> ${escape(c.sourceAdSetName ?? c.sourceAdSetId ?? '—')}</div>
+          <div><b>Campaign:</b> ${escape(c.sourceCampaignName ?? c.sourceCampaignId ?? '—')}</div>
+          <div><b>Creative:</b> ${escape(c.sourceCreativeName ?? c.sourceCreativeId ?? '—')}</div>
+          <div><b>ctwa_clid:</b> ${escape(c.ctwaClid ?? '—')}</div>
+        </div>
+        ${c.referralData ? `<h3 style="margin-top:14px;font-size:13px;color:var(--muted)">Referral payload</h3><pre>${escape(JSON.stringify(c.referralData, null, 2))}</pre>` : ''}
+      </div>
+      <div class="card">
+        <h2>Сообщения (${c.messages?.length ?? 0})</h2>
+        ${messages ? `<table><thead><tr><th>Время</th><th>Dir</th><th>Тип</th><th>Текст</th><th>Креатив</th></tr></thead><tbody>${messages}</tbody></table>` : '<div class="empty">пусто</div>'}
+      </div>
+    `;
+  }
+
+  const rows = state.conversations.map(c => `
+    <tr data-id="${escape(c.id)}" style="cursor:pointer">
+      <td><b>${escape(c.contactName ?? c.contactPhone ?? c.chatId)}</b><div class="small">${escape(c.contactPhone ?? '')}</div></td>
+      <td>${c.messagesCount}</td>
+      <td class="small">${fmtDate(c.lastMessageAt)}</td>
+      <td>${c.sourceAdId ? `<span class="badge b-ok">ad</span> ${escape(c.sourceAdName ?? c.sourceAdId.slice(0,10))}` : '<span class="badge b-mid">organic</span>'}</td>
+      <td class="small">${escape(c.sourceAdSetName ?? '—')}</td>
+      <td class="small">${escape(c.sourceCampaignName ?? '—')}</td>
+      <td class="small">${escape(c.instance?.instanceName ?? '')}</td>
+    </tr>
+  `).join('');
+
+  return html`
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">Диалоги (${state.conversations.length})</h2>
+        <button class="secondary" id="inject-btn" title="Сгенерировать тестовый CTWA-разговор без реальной рекламы">Симулировать CTWA</button>
+      </div>
+    </div>
+    ${state.loading.conversations && state.conversations.length === 0 ? `
+      <div class="card">
+        <table>
+          <thead><tr><th>Контакт</th><th>Msgs</th><th>Last</th><th>Креатив</th><th>AdSet</th><th>Кампания</th><th>Инстанс</th></tr></thead>
+          <tbody>${skeletonRows(6, 7)}</tbody>
+        </table>
+      </div>
+    ` : state.conversations.length === 0 ? '<div class="card"><div class="empty">Пока нет входящих сообщений. Создай инстанс, подключи WhatsApp, или симулируй CTWA для теста.</div></div>' : `
+      <div class="card">
+        <table>
+          <thead><tr><th>Контакт</th><th>Msgs</th><th>Last</th><th>Креатив</th><th>AdSet</th><th>Кампания</th><th>Инстанс</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    `}
+  `;
+}
+
+async function injectCtwaPrompt() {
+  // Соберём список доступных инстансов чтоб пользователь не вводил вручную
+  if (!state.instances.length) await loadInstances();
+  const instances = state.instances.filter(i => !i.orphan);
+  if (!instances.length) {
+    toast('warn', 'Нет инстансов', 'Создайте хотя бы один инстанс — вкладка «Инстансы»');
+    return;
+  }
+  const defaultInst = instances[0].instanceName;
+
+  const inst = prompt(
+    `Имя инстанса (доступны: ${instances.map(i=>i.instanceName).join(', ')}):`,
+    defaultInst
+  );
+  if (!inst) return;
+
+  const phone = prompt('Телефон отправителя (любой формат, например 77001234567):', '77001234567');
+  if (!phone) return;
+
+  const sourceAdId = prompt('FB Ad ID (опц., чтобы дёрнулся резолв креатива через FB Graph). Оставь пусто для organic:', '');
+  const ctwaClid = sourceAdId ? prompt('ctwa_clid (опц., можно сгенерировать любой):', 'TEST_' + Date.now()) : '';
+  const text = prompt('Текст первого сообщения:', 'Здравствуйте! Хочу узнать про курсы.');
+
+  try {
+    const r = await api('/admin/test/inject-ctwa', {
+      method: 'POST',
+      body: { instanceName: inst, phone, sourceAdId: sourceAdId || undefined, ctwaClid: ctwaClid || undefined, text },
+    });
+    toast('success', 'CTWA сгенерирован',
+      r.attribution ? 'Открой диалог — увидишь резолвленные Ad/AdSet/Campaign'
+                    : 'Без креатива (organic)');
+    await loadConversations();
+    render();
+  } catch (e) { toast('error', 'Inject не сработал', e.message); }
+}
+
+function bindConversations() {
+  $$('tr[data-id]').forEach(tr => {
+    tr.addEventListener('click', async () => {
+      const id = tr.dataset.id;
+      try {
+        const r = await api('/admin/conversations/' + id);
+        state.selectedConv = r.conversation;
+        render();
+      } catch (e) { toast('error', 'Не удалось открыть диалог', e.message); }
+    });
+  });
+  $('#back-btn')?.addEventListener('click', () => { state.selectedConv = null; render(); });
+  $('#inject-btn')?.addEventListener('click', injectCtwaPrompt);
+}
+
+function renderNotifications() {
+  const n = state.notifications;
+  if (!n) return '<div class="card"><div class="empty">Загрузка…</div></div>';
+
+  if (!n.configured) {
+    return html`
+      <div class="card">
+        <h2>Telegram уведомления</h2>
+        <div class="empty">
+          ⚠ Telegram-бот не настроен на сервере. Добавьте <code>TELEGRAM_BOT_TOKEN</code> и <code>TELEGRAM_BOT_USERNAME</code> в <code>/opt/orbita/.env</code> и перезапустите микросервис.
+        </div>
+      </div>
+    `;
+  }
+
+  const subRows = (n.subscribers || []).map(s => {
+    const who = ((s.firstName ?? '') + ' ' + (s.lastName ?? '')).trim() || '—';
+    return `
+    <tr>
+      <td><b>${escape(who)}</b>${s.username ? ` <span class="small">@${escape(s.username)}</span>` : ''}<div class="small">chat: ${escape(s.chatId)}</div></td>
+      <td class="small">${fmtDate(s.subscribedAt)}</td>
+      <td class="small">${fmtDate(s.lastNotifiedAt)}</td>
+      <td><button class="danger" data-act="unsub" data-id="${escape(s.id)}">Отвязать</button></td>
+    </tr>`;
+  }).join('');
+
+  return html`
+    <div class="card">
+      <h2>Подписаться на алёрты</h2>
+      <p class="small">Любой кто пройдёт по этой ссылке и нажмёт <b>Start</b> в боте — будет получать уведомления о disconnect Evolution и критичных ошибках. Поделитесь с теми, кто должен знать.</p>
+      <div class="row" style="margin-top:12px">
+        <a href="${escape(n.deepLink)}" target="_blank" rel="noopener">
+          <button>📨 Подключиться через Telegram</button>
+        </a>
+        <button class="secondary" id="copy-link-btn" data-link="${escape(n.deepLink)}">Скопировать ссылку</button>
+        <button class="secondary" id="test-broadcast-btn">Тестовое сообщение всем</button>
+      </div>
+      <div class="small" style="margin-top:8px">Бот: <code>@${escape(n.botUsername)}</code></div>
+    </div>
+
+    <div class="card">
+      <h2>Подписчики (${(n.subscribers || []).length})</h2>
+      ${(n.subscribers || []).length === 0 ? '<div class="empty">Никто пока не подписался. Поделитесь ссылкой выше.</div>' : `
+        <table>
+          <thead><tr><th>Кто</th><th>Подписан</th><th>Last alert</th><th></th></tr></thead>
+          <tbody>${subRows}</tbody>
+        </table>
+      `}
+    </div>
+  `;
+}
+
+function bindNotifications() {
+  $('#copy-link-btn')?.addEventListener('click', async (e) => {
+    const link = e.currentTarget.dataset.link;
+    try {
+      await navigator.clipboard.writeText(link);
+      toast('success', 'Скопировано', link);
+    } catch { toast('error', 'Не удалось скопировать', link); }
+  });
+
+  $('#test-broadcast-btn')?.addEventListener('click', async () => {
+    if (!confirm('Отправить тестовое сообщение всем активным подписчикам?')) return;
+    try {
+      const r = await api('/admin/telegram/test', { method: 'POST', body: {} });
+      toast('success', 'Отправлено', `Доставлено: ${r.sent}, ошибок: ${r.failed}`);
+    } catch (e) { toast('error', 'Ошибка', e.message); }
+  });
+
+  $$('button[data-act="unsub"]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      if (!confirm('Отвязать подписчика?')) return;
+      try {
+        await api('/admin/telegram/subscribers/' + encodeURIComponent(btn.dataset.id), { method: 'DELETE' });
+        await loadNotifications();
+        render();
+      } catch (e) { toast('error', 'Ошибка', e.message); }
+    });
+  });
+}
+
+function renderAmoMapping() {
+  const m = state.amoMapping;
+  if (m.error) {
+    return html`
+      <div class="card">
+        <h2>Amo: квал-этапы</h2>
+        <div class="empty" style="color:var(--danger)">⚠ ${escape(m.error)}</div>
+        <div class="row">
+          <button id="amo-reload">Перезагрузить</button>
+        </div>
+      </div>
+    `;
+  }
+  if (m.loading || (m.pipelines.length === 0 && !m.error)) {
+    return html`
+      <div class="card">
+        <h2>Amo: квал-этапы</h2>
+        <div class="row">
+          <button id="amo-reload">Загрузить из Amo</button>
+        </div>
+        ${m.loading ? '<div class="empty">Загрузка пайплайнов...</div>' : ''}
+        ${m.pipelines.length === 0 && !m.loading ? '<div class="empty">Нажми "Загрузить из Amo" чтобы получить актуальный список пайплайнов и их статусов</div>' : ''}
+      </div>
+    `;
+  }
+
+  const pipelinesHtml = m.pipelines.map(p => {
+    const qualifiedSet = new Set(p.qualifiedStatusIds || []);
+    const statusesHtml = (p.statuses || []).map(s => {
+      // В Amo wonStatusId=142, lossStatusId=143 — глобальные ID, одинаковые во всех пайплайнах.
+      // Не нужен авто-детект через type. Просто помечаем эти ID бейджами и дизейблим.
+      const isWon = s.id === 142;
+      const isLost = s.id === 143;
+      const isUnsorted = s.type === 1; // "Неразобранное" — обычно не считается qualified
+      const wonHint = isWon ? ' <span class="badge b-ok" style="font-size:10px">won</span>' : '';
+      const lostHint = isLost ? ' <span class="badge b-bad" style="font-size:10px">lost</span>' : '';
+      const unsortedHint = isUnsorted ? ' <span class="small" style="opacity:0.6">(incoming)</span>' : '';
+      const checked = qualifiedSet.has(s.id) ? 'checked' : '';
+      const disabled = (isWon || isLost) ? 'disabled' : '';
+      return `
+        <label style="display:flex;align-items:center;gap:8px;padding:4px 0;cursor:${disabled?'default':'pointer'}">
+          <input type="checkbox" data-pipeline="${p.id}" data-status="${s.id}" ${checked} ${disabled}>
+          <span style="${disabled?'opacity:0.6':''}">${escape(s.name)} <span class="small">(id ${s.id})</span>${wonHint}${lostHint}${unsortedHint}</span>
+        </label>
+      `;
+    }).join('');
+    return html`
+      <div class="card" style="margin-bottom:12px">
+        <h2>${escape(p.name)} <span class="small">(pipeline ${p.id}${p.is_main ? ', main' : ''}${p.is_archive ? ', archive' : ''})</span></h2>
+        <div class="small" style="margin-bottom:8px">Отметь этапы которые считаются <b>квал-лидом</b>. won/lost-этапы детектируются автоматически по type из Amo.</div>
+        <div>${statusesHtml}</div>
+      </div>
+    `;
+  }).join('');
+
+  return html`
+    <div class="card">
+      <h2>Amo: квал-этапы</h2>
+      <div class="small" style="margin-bottom:12px">
+        Конфигурация чтения квал-лидов из Amo. Apps Script читает её на каждом запуске и применяет
+        как override над хардкоднутым CONFIG.PIPELINES в Код.js. Won/Lost = глобальные Amo-константы
+        (142/143) для всех пайплайнов — отдельной настройки не требуют.
+      </div>
+      <div class="row" style="margin-bottom:12px">
+        <button class="secondary" id="amo-reload">Перезагрузить из Amo</button>
+        <button id="amo-save" ${m.dirty ? '' : 'disabled'}>Сохранить ${m.dirty ? '(есть изменения)' : ''}</button>
+      </div>
+    </div>
+    ${pipelinesHtml}
+  `;
+}
+
+function bindAmoMapping() {
+  // Reload from Amo
+  $('#amo-reload')?.addEventListener('click', async () => {
+    state.amoMapping.loading = true;
+    state.amoMapping.error = null;
+    render();
+    try {
+      const r = await api('/admin/amo/pipelines', { retry: false });
+      state.amoMapping.pipelines = r.pipelines || [];
+      state.amoMapping.dirty = false;
+    } catch (e) {
+      state.amoMapping.error = e.message;
+    } finally {
+      state.amoMapping.loading = false;
+      render();
+    }
+  });
+
+  // Checkbox toggles — track dirty
+  $$('input[type=checkbox][data-pipeline][data-status]').forEach(cb => {
+    cb.addEventListener('change', () => {
+      const pid = Number(cb.dataset.pipeline);
+      const sid = Number(cb.dataset.status);
+      const p = state.amoMapping.pipelines.find(x => x.id === pid);
+      if (!p) return;
+      const cur = new Set(p.qualifiedStatusIds || []);
+      if (cb.checked) cur.add(sid); else cur.delete(sid);
+      p.qualifiedStatusIds = Array.from(cur);
+      state.amoMapping.dirty = true;
+      // Lightweight visual update вместо полного render
+      const saveBtn = $('#amo-save');
+      if (saveBtn) {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Сохранить (есть изменения)';
+      }
+    });
+  });
+
+  // Save — won/lost в Amo это константные ID 142/143 для ВСЕХ пайплайнов.
+  // Не угадываем через type — это вводит в заблуждение (type=1 = "Неразобранное", не won).
+  $('#amo-save')?.addEventListener('click', async () => {
+    const items = state.amoMapping.pipelines
+      .filter(p => (p.qualifiedStatusIds || []).length > 0) // не шлём пустые
+      .map(p => ({
+        pipelineId: p.id,
+        pipelineName: p.name,
+        qualifiedStatusIds: p.qualifiedStatusIds || [],
+        wonStatusId: 142,   // Amo built-in "Успешно реализовано"
+        lossStatusId: 143,  // Amo built-in "Отказ"
+      }));
+    if (!items.length) {
+      toast('warn', 'Нет изменений', 'Отметь хотя бы один этап');
+      return;
+    }
+    try {
+      await api('/admin/amo/config', { method: 'POST', body: { items } });
+      state.amoMapping.dirty = false;
+      toast('success', 'Сохранено', `${items.length} пайплайн(а/ов) (won/lost auto)`);
+      render();
+    } catch (e) {
+      toast('error', 'Не удалось сохранить', e.message);
+    }
+  });
+}
+
+function renderOrganic() {
+  const o = state.organic || { conversations: [], ads: [] };
+  const ads = o.ads || [];
+  const adOptions = ads.map(a => `<option value="${escape(a.adId)}">${escape(a.campaignName || '?')} / ${escape(a.adsetName || '?')} / ${escape(a.adName || a.adId)}</option>`).join('');
+
+  const rows = (o.conversations || []).map(c => `
+    <tr data-conv-id="${escape(c.id)}">
+      <td class="small">${fmtDate(c.firstMessageAt)}</td>
+      <td><b>${escape(c.contactPhone || '?')}</b><br><span class="small">${escape(c.contactPushName || c.contactName || '')}</span></td>
+      <td class="small">${c._count?.messages || 0} msgs<br>${escape(c.instance?.instanceName || '')}</td>
+      <td>
+        <select class="organic-ad-select" style="max-width:280px">
+          <option value="">— выберите креатив —</option>
+          ${adOptions}
+        </select>
+      </td>
+      <td>
+        <button class="secondary organic-attribute-btn" data-conv-id="${escape(c.id)}">Привязать</button>
+      </td>
+    </tr>
+  `).join('');
+
+  return html`
+    <div class="card">
+      <h2>Organic-чаты (${(o.conversations || []).length})</h2>
+      <div class="small" style="margin-bottom:8px">
+        Это лиды которые написали в WA <b>без клика по рекламе</b> (sourceAdId=null).
+        Либо клиент знает номер по другому каналу (real organic), либо WhatsApp/парсер потерял referral.
+        Если знаешь откуда лид — выбери креатив и нажми «Привязать», и conv появится в дашборде в нужной кампании.
+      </div>
+      ${state.loading.organic && (o.conversations || []).length === 0
+        ? `<table><thead><tr><th>Дата</th><th>Контакт</th><th>Чат</th><th>Креатив</th><th></th></tr></thead><tbody>${skeletonRows(5, 5)}</tbody></table>`
+        : (o.conversations || []).length === 0 ? '<div class="empty">Пусто — все свежие чаты с CTWA-атрибуцией ✓</div>'
+        : `<table><thead><tr><th>Дата</th><th>Контакт</th><th>Чат</th><th>Креатив</th><th></th></tr></thead><tbody>${rows}</tbody></table>`}
+    </div>
+  `;
+}
+
+function bindOrganic() {
+  $$('button.organic-attribute-btn').forEach(btn => {
+    btn.addEventListener('click', (ev) => withLoading(ev.currentTarget, async () => {
+      const convId = btn.dataset.convId;
+      const tr = btn.closest('tr');
+      const select = tr.querySelector('select.organic-ad-select');
+      const adId = select.value;
+      if (!adId) { toast('warn', 'Не выбран креатив'); return; }
+      try {
+        const r = await api(`/admin/conversations/${convId}/attribute`, { method: 'POST', body: { ad_id: adId } });
+        toast('success', 'Привязано', `${r.ad_name} / ${r.campaign}`);
+        await loadOrganic();
+        render();
+      } catch (e) {
+        toast('error', 'Не удалось привязать', e.message);
+      }
+    }, 'Привязка…'));
+  });
+}
+
+// ───────────── Группы (когорты) ─────────────
+function renderGroups() {
+  const cards = state.groups.map(g => {
+    const statusCls = g.status === 'active' ? 'b-ok' : 'b-mid';
+    const postsCount = g.posts?.length ?? g._count?.posts ?? null;
+    const joinsCount = g.joins?.length ?? g._count?.joins ?? null;
+    const counts = [
+      postsCount != null ? `постов: ${postsCount}` : '',
+      joinsCount != null ? `вступило: ${joinsCount}` : '',
+    ].filter(Boolean).join(' · ');
+    return html`
+      <div class="card" style="margin-bottom:12px">
+        <div class="row" style="justify-content:space-between">
+          <h2 style="margin:0">${escape(g.name)} <span class="badge ${statusCls}" style="margin-left:6px">${escape(g.status)}</span></h2>
+          <span class="small">${fmtDate(g.cohortDate)}</span>
+        </div>
+        <div class="small" style="margin-bottom:8px">jid: ${escape(g.groupJid)}${counts ? ' · ' + counts : ''}</div>
+        ${g.inviteLink
+          ? `<div class="row"><a href="${escape(g.inviteLink)}" target="_blank" rel="noopener">${escape(g.inviteLink)}</a></div>`
+          : '<div class="small">Инвайт-ссылка ещё не получена</div>'}
+        <div class="row" style="margin-top:8px">
+          <input class="grp-desc" data-id="${escape(g.id)}" placeholder="Описание группы" style="flex:1;min-width:200px">
+        </div>
+        <div class="row">
+          <input class="grp-avatar" data-id="${escape(g.id)}" placeholder="URL аватара (https://…)" style="flex:1;min-width:200px">
+          <button class="secondary grp-save" data-id="${escape(g.id)}">Применить</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  return html`
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">Группы (${state.groups.length})</h2>
+        <button id="create-group-btn" title="Создать новую группу-когорту прямо сейчас (вне расписания 20:00)">Создать группу сейчас</button>
+      </div>
+      <div class="small" style="margin-top:8px">Когорты создаются автоматически каждый день в 20:00 (Asia/Almaty). Кнопка — для ручного запуска.</div>
+    </div>
+    ${state.loading.groups && state.groups.length === 0
+      ? '<div class="card"><div class="page-loader"><span class="spinner"></span>Загрузка групп…</div></div>'
+      : state.groups.length === 0 ? '<div class="card"><div class="empty">Пока нет групп. Нажми «Создать группу сейчас» или дождись 20:00.</div></div>'
+      : cards}
+  `;
+}
+
+function bindGroups() {
+  $('#create-group-btn')?.addEventListener('click', (ev) => withLoading(ev.currentTarget, async () => {
+    if (!confirm('Создать новую группу-когорту прямо сейчас? Будет создана WhatsApp-группа, посеяны посты на завтра и обновлена ссылка на лендинге.')) return;
+    try {
+      const r = await api('/admin/groups', { method: 'POST', body: {}, invalidate: '/admin/groups' });
+      await loadGroups();
+      render();
+      toast('success', 'Группа создана', r.name || r.inviteLink || '');
+    } catch (e) { toast('error', 'Не удалось создать группу', e.message); }
+  }, 'Создаём…'));
+
+  $$('button.grp-save').forEach(btn => {
+    btn.addEventListener('click', (ev) => withLoading(ev.currentTarget, async () => {
+      const id = btn.dataset.id;
+      const desc = $(`.grp-desc[data-id="${CSS.escape(id)}"]`)?.value.trim();
+      const avatar = $(`.grp-avatar[data-id="${CSS.escape(id)}"]`)?.value.trim();
+      if (!desc && !avatar) { toast('warn', 'Пусто', 'Заполни описание или URL аватара'); return; }
+      const body = {};
+      if (desc) body.description = desc;
+      if (avatar) body.imageUrl = avatar;
+      try {
+        await api('/admin/groups/' + encodeURIComponent(id), { method: 'PATCH', body, invalidate: '/admin/groups' });
+        await loadGroups();
+        render();
+        toast('success', 'Применено', '');
+      } catch (e) { toast('error', 'Не удалось применить', e.message); }
+    }, 'Применяем…'));
+  });
+}
+
+// ───────────── Расписание постов текущей когорты ─────────────
+function postStatusBadge(s) {
+  const map = {
+    sent:    { cls: 'b-ok',  text: 'sent' },
+    pending: { cls: 'b-mid', text: 'pending' },
+    failed:  { cls: 'b-bad', text: 'failed' },
+  };
+  const v = map[s] || { cls: 'b-mid', text: s };
+  return `<span class="badge ${v.cls}">${escape(v.text)}</span>`;
+}
+
+function renderSchedule() {
+  const rows = state.schedule.map(p => `
+    <tr>
+      <td class="small">${fmtDate(p.deadlineAt)}</td>
+      <td><b>${escape(p.theme)}</b><div class="small">${escape((p.text ?? '').slice(0, 80))}${(p.text ?? '').length > 80 ? '…' : ''}</div></td>
+      <td>${p.mediaFile ? `<span class="badge b-ok">media</span> <span class="small">${escape(p.mediaFile)}</span>` : '<span class="small">текст</span>'}</td>
+      <td>${postStatusBadge(p.status)}</td>
+      <td class="small">${fmtDate(p.sentAt)}</td>
+      <td class="small">${p.error ? `<span style="color:var(--danger)">${escape(p.error)}</span>` : ''}</td>
+    </tr>
+  `).join('');
+
+  return html`
+    <div class="card">
+      <h2>Расписание постов текущей когорты (${state.schedule.length})</h2>
+      <div class="small" style="margin-bottom:8px">Посты отправляются автоматически в группу когда наступает дедлайн. Статусы обновляются по ходу постинга.</div>
+      ${state.loading.schedule && state.schedule.length === 0 ? `
+        <table>
+          <thead><tr><th>Дедлайн</th><th>Тема / текст</th><th>Медиа</th><th>Статус</th><th>Отправлен</th><th>Ошибка</th></tr></thead>
+          <tbody>${skeletonRows(6, 5)}</tbody>
+        </table>
+      ` : state.schedule.length === 0 ? '<div class="empty">Нет постов в текущей когорте. Создай группу — посты посеются автоматически.</div>' : `
+        <table>
+          <thead><tr><th>Дедлайн</th><th>Тема / текст</th><th>Медиа</th><th>Статус</th><th>Отправлен</th><th>Ошибка</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `}
+    </div>
+  `;
+}
+
+// ───────────── Доходимость ─────────────
+function renderDohodimost() {
+  const d = state.dohodimost;
+  if (state.loading.dohodimost && !d) {
+    return '<div class="card"><div class="page-loader"><span class="spinner"></span>Загрузка…</div></div>';
+  }
+  if (!d) return '<div class="card"><div class="empty">Нет данных</div></div>';
+
+  const card = (label, value, hint) => `
+    <div class="card" style="text-align:center;margin:0">
+      <div style="font-size:34px;font-weight:700;color:var(--accent)">${fmt(value)}</div>
+      <div class="small" style="margin-top:4px">${escape(label)}</div>
+      ${hint ? `<div class="small" style="opacity:.7;margin-top:2px">${escape(hint)}</div>` : ''}
+    </div>
+  `;
+
+  return html`
+    <div class="card">
+      <h2>Доходимость до группы</h2>
+      <div class="small">Сколько зарегистрировавшихся реально вступило в группу-когорту и сколько получили догоняющее сообщение.</div>
+    </div>
+    <div class="grid">
+      ${card('Зарегистрировалось', d.registered, 'из формы воркшопа')}
+      ${card('Вступило в группу', d.joined, 'по событию WhatsApp')}
+      ${card('Получили догон', d.nudged, 'не вступили за 10+ мин')}
+    </div>
+  `;
+}
+
+function renderEvents() {
+  const rows = state.events.map(e => `
+    <tr>
+      <td class="small">${fmtDate(e.createdAt)}</td>
+      <td>${escape(e.event)}</td>
+      <td><pre style="margin:0;max-height:120px">${escape(JSON.stringify(e.payload, null, 2)).slice(0,800)}</pre></td>
+    </tr>
+  `).join('');
+  return html`
+    <div class="card">
+      <h2>События webhook'а (${state.events.length})</h2>
+      ${state.loading.events && state.events.length === 0
+        ? `<table><thead><tr><th>Время</th><th>Тип</th><th>Payload</th></tr></thead><tbody>${skeletonRows(3, 5)}</tbody></table>`
+        : state.events.length === 0 ? '<div class="empty">Пока пусто</div>'
+        : `<table><thead><tr><th>Время</th><th>Тип</th><th>Payload</th></tr></thead><tbody>${rows}</tbody></table>`}
+    </div>
+  `;
+}
+
+function renderUnmatched() {
+  const u = state.unmatched;
+  const filter = state.unmatchedFilter;
+  const rows = u.items.map(ev => {
+    const status = ev.resolvedAt
+      ? `<span class="badge b-ok">resolved (${escape(ev.resolvedBy ?? '')})</span>`
+      : '<span class="badge b-mid">unresolved</span>';
+    const won = ev.isWon ? '<span class="badge b-ok">won</span>'
+              : ev.isLost ? '<span class="badge b-bad">lost</span>'
+              : '<span class="badge b-mid">other</span>';
+    return `
+      <tr>
+        <td class="small">${fmtDate(ev.occurredAt)}</td>
+        <td><b>${escape(ev.amoLeadId)}</b><div class="small">${escape(ev.amoPipelineId ?? '—')} / ${escape(ev.amoStatusId ?? '—')}</div></td>
+        <td>${won}</td>
+        <td>${escape(ev.amount ?? '—')} ${escape(ev.currency ?? '')}</td>
+        <td class="small">${escape(ev.contactPhone ?? '—')}</td>
+        <td class="small">${escape(ev.ctwaClid ?? '—')}</td>
+        <td>${status}</td>
+        <td>${ev.resolvedAt ? '' : `<button class="secondary" data-act="rematch-one" data-leadid="${escape(ev.amoLeadId)}">Сматчить</button>`}</td>
+      </tr>
+    `;
+  }).join('');
+
+  return html`
+    <div class="card">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <h2 style="margin:0">Не сматчены с диалогом
+          <span class="small" style="font-weight:normal">— unresolved: ${u.stats.unresolved} · resolved: ${u.stats.resolved}</span>
+        </h2>
+        <div class="row" style="margin:0">
+          <select id="unmatched-filter">
+            <option value="unresolved" ${filter==='unresolved'?'selected':''}>только unresolved</option>
+            <option value="resolved" ${filter==='resolved'?'selected':''}>только resolved</option>
+            <option value="all" ${filter==='all'?'selected':''}>все</option>
+          </select>
+          <button class="secondary" id="rematch-all-btn" title="Прогнать все unresolved через rematch">Сматчить все</button>
+          <button class="secondary" id="reattribute-btn" title="Перерезолвить FB Graph для Conversation у которых sourceAdId есть, а sourceAdName=null. До 200 за раз.">Перерезолвить креативы</button>
+          <button class="secondary" id="reconcile-btn" title="Тянет из Amo /v4/leads с обновлёнными статусами за последние 90 минут и пушит quals/sales-события через мэтчинг по phone. Нормально cron делает это раз в час сам.">Reconcile Amo</button>
+        </div>
+      </div>
+      <div class="small" style="margin-bottom:8px">
+        Здесь оседают amo-события (создание/закрытие сделки), которые на момент получения не нашли свой Conversation.
+        Авто-рематч срабатывает когда тот же phone/ctwa_clid появляется в новом WhatsApp-диалоге.
+        Кнопка <b>«Перерезолвить креативы»</b> добивает FB Graph для Conversation где имя креатива не подтянулось.
+        Кнопка <b>«Reconcile Amo»</b> вручную дотягивает свежие квалы и продажи из Amo (cron делает это раз в час автоматически).
+      </div>
+      ${state.loading.unmatched && u.items.length === 0 ? `
+        <table>
+          <thead><tr><th>Время</th><th>amo_lead_id<br>pipe/status</th><th>Тип</th><th>Сумма</th><th>Phone</th><th>ctwa_clid</th><th>Статус</th><th></th></tr></thead>
+          <tbody>${skeletonRows(8, 4)}</tbody>
+        </table>
+      ` : u.items.length === 0 ? '<div class="empty">Пусто</div>' : `
+        <table>
+          <thead><tr><th>Время</th><th>amo_lead_id<br>pipe/status</th><th>Тип</th><th>Сумма</th><th>Phone</th><th>ctwa_clid</th><th>Статус</th><th></th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `}
+    </div>
+  `;
+}
+
+function bindUnmatched() {
+  $('#unmatched-filter')?.addEventListener('change', async (e) => {
+    state.unmatchedFilter = e.target.value;
+    await loadUnmatched(state.unmatchedFilter);
+    render();
+  });
+  $('#rematch-all-btn')?.addEventListener('click', (ev) => withLoading(ev.currentTarget, async () => {
+    if (!confirm('Прогнать все unresolved события через rematch (до 1000)?')) return;
+    try {
+      const r = await api('/admin/unmatched/rematch', {
+        method: 'POST', body: {}, invalidate: '/admin/unmatched',
+      });
+      toast('success', 'Rematch завершён',
+        `Просканировано: ${r.scanned}, сматчено: ${r.resolved}, осталось: ${r.still_unmatched}`);
+      await loadUnmatched(state.unmatchedFilter);
+      render();
+    } catch (e) { toast('error', 'Rematch не сработал', e.message); }
+  }, 'Сматчиваем…'));
+  $('#reattribute-btn')?.addEventListener('click', (ev) => withLoading(ev.currentTarget, async () => {
+    try {
+      const r = await api('/admin/reattribute', { method: 'POST', body: {} });
+      toast('success', 'Резолв завершён',
+        `Просканировано: ${r.scanned}, обновлено: ${r.resolved}, осталось null: ${r.still_null}. ${r.hint}`);
+    } catch (e) { toast('error', 'Reattribute не сработал', e.message); }
+  }, 'Резолвим…'));
+  $('#reconcile-btn')?.addEventListener('click', (ev) => withLoading(ev.currentTarget, async () => {
+    try {
+      const r = await api('/admin/amo/reconcile', { method: 'POST', body: {} });
+      if (r.skipped) {
+        toast('warn', 'Reconcile пропущен', `reason=${r.skipped}`);
+        return;
+      }
+      toast('success', 'Reconcile завершён',
+        `scanned=${r.scanned}, pushed=${r.pushed}, matched=${r.matched}, no_match=${r.noMatch}, ${r.elapsedMs}ms`);
+      await loadUnmatched(state.unmatchedFilter);
+      render();
+    } catch (e) { toast('error', 'Reconcile не сработал', e.message); }
+  }, 'Reconcile…'));
+  $$('button[data-act="rematch-one"]').forEach(btn => {
+    btn.addEventListener('click', () => withLoading(btn, async () => {
+      const lead_id = btn.dataset.leadid;
+      try {
+        const r = await api('/admin/unmatched/rematch', {
+          method: 'POST', body: { lead_id }, invalidate: '/admin/unmatched',
+        });
+        if (r.resolved > 0) toast('success', 'Сматчено', `lead ${lead_id}`);
+        else toast('warn', 'Не нашлось Conversation', `lead ${lead_id} остался unresolved`);
+        await loadUnmatched(state.unmatchedFilter);
+        render();
+      } catch (e) { toast('error', 'Rematch не сработал', e.message); }
+    }, '…'));
+  });
+}
+
+async function render() {
+  if (!state.authed) {
+    $('#app').innerHTML = renderLogin();
+    bindLogin();
+    return;
+  }
+
+  const tabContent =
+    state.tab === 'instances' ? renderInstances() :
+    state.tab === 'conversations' ? renderConversations() :
+    state.tab === 'groups' ? renderGroups() :
+    state.tab === 'schedule' ? renderSchedule() :
+    state.tab === 'dohodimost' ? renderDohodimost() :
+    state.tab === 'unmatched' ? renderUnmatched() :
+    state.tab === 'notifications' ? renderNotifications() :
+    state.tab === 'amo-mapping' ? renderAmoMapping() :
+    renderEvents();
+
+  const healthBanner = !state.health.evolution
+    ? '<div class="health-banner">⚠ Evolution API недоступен — pair / отправка сообщений могут не работать. Проверьте сервер.</div>'
+    : '';
+
+  $('#app').innerHTML = html`
+    ${healthBanner}
+    <header>
+      <h1>Сквозная аналитика WhatsApp</h1>
+      <div style="display:flex;gap:10px;align-items:center">
+        <a href="/tenants" style="color:#cce0d6;text-decoration:none;font-size:13px">Клиенты →</a>
+        <button class="secondary" id="logout-btn">Выйти</button>
+      </div>
+    </header>
+    <main>
+      <div class="tab-bar">
+        <button data-tab="instances" class="${state.tab==='instances'?'active':''}">Инстансы</button>
+        <button data-tab="conversations" class="${state.tab==='conversations'?'active':''}">Диалоги</button>
+        <button data-tab="groups" class="${state.tab==='groups'?'active':''}">Группы</button>
+        <button data-tab="schedule" class="${state.tab==='schedule'?'active':''}">Расписание</button>
+        <button data-tab="dohodimost" class="${state.tab==='dohodimost'?'active':''}">Доходимость</button>
+        <button data-tab="unmatched" class="${state.tab==='unmatched'?'active':''}">Не сматчены${state.unmatched.stats.unresolved > 0 ? ` (${state.unmatched.stats.unresolved})` : ''}</button>
+        <button data-tab="notifications" class="${state.tab==='notifications'?'active':''}">Уведомления</button>
+        <button data-tab="amo-mapping" class="${state.tab==='amo-mapping'?'active':''}">Amo: квал-этапы</button>
+        <button data-tab="events" class="${state.tab==='events'?'active':''}">События</button>
+        <button class="secondary" id="reload-btn">Обновить</button>
+      </div>
+      ${renderQrModal()}
+      ${renderLinkModal()}
+      ${tabContent}
+    </main>
+  `;
+
+  $('#logout-btn')?.addEventListener('click', (ev) => withLoading(ev.currentTarget, async () => {
+    await api('/admin/logout', { method: 'POST' });
+    apiCache.clear();
+    state.authed = false;
+    render();
+  }, 'Выходим…'));
+  $$('button[data-tab]').forEach(b => b.addEventListener('click', async () => {
+    if (state.tab === b.dataset.tab) return; // уже на этой вкладке
+    state.tab = b.dataset.tab;
+    state.selectedConv = null;
+    // Мгновенный визуальный switch с skeleton — render до await refreshTab().
+    // Если данные за 5с в кэше — увидит сразу полный контент, иначе скелетоны.
+    render();
+    await refreshTab();
+    render();
+  }));
+  $('#reload-btn')?.addEventListener('click', (ev) => withLoading(ev.currentTarget, async () => {
+    apiInvalidate('/admin/'); // принудительный refresh минуя кэш
+    await refreshTab();
+    render();
+  }, 'Обновляем…'));
+
+  if (state.tab === 'instances') bindInstances();
+  if (state.tab === 'conversations') bindConversations();
+  if (state.tab === 'groups') bindGroups();
+  if (state.tab === 'unmatched') bindUnmatched();
+  if (state.tab === 'notifications') bindNotifications();
+  if (state.tab === 'amo-mapping') bindAmoMapping();
+  if (state.qrModal) bindQrModal();
+  if (state.linkModal) bindLinkModal();
+
+  // Авто-polling всех инстансов на вкладке Instances если есть кто-то в connecting/qrcode/pending.
+  // Без модалки — для случая когда юзер ушёл с модалки до коннекта, или подключают параллельно.
+  if (state.tab === 'instances' && !state.qrModal) {
+    const hasPending = state.instances.some(i => {
+      const s = i.evolutionStatus ?? i.status;
+      return s === 'connecting' || s === 'pending' || s === 'qrcode';
+    });
+    if (hasPending) scheduleInstancesPoll();
+    else stopInstancesPoll();
+  } else {
+    stopInstancesPoll();
+  }
+}
+
+let instancesPollTimer = null;
+function scheduleInstancesPoll() {
+  if (instancesPollTimer) return;
+  instancesPollTimer = setInterval(async () => {
+    if (state.tab !== 'instances' || state.qrModal) { stopInstancesPoll(); return; }
+    try {
+      const prev = JSON.stringify(state.instances.map(i => [i.instanceName, i.evolutionStatus ?? i.status]));
+      await loadInstances();
+      const next = JSON.stringify(state.instances.map(i => [i.instanceName, i.evolutionStatus ?? i.status]));
+      if (prev !== next) render();
+    } catch (_) { /* silent */ }
+  }, 8000);
+}
+function stopInstancesPoll() {
+  if (instancesPollTimer) { clearInterval(instancesPollTimer); instancesPollTimer = null; }
+}
+
+async function refreshTab() {
+  try {
+    if (state.tab === 'instances') await loadInstances();
+    if (state.tab === 'conversations') await loadConversations();
+    if (state.tab === 'groups') await loadGroups();
+    if (state.tab === 'schedule') await loadSchedule();
+    if (state.tab === 'dohodimost') await loadDohodimost();
+    if (state.tab === 'unmatched') await loadUnmatched(state.unmatchedFilter);
+    if (state.tab === 'events') await loadEvents();
+    if (state.tab === 'notifications') await loadNotifications();
+  } catch (e) { console.error(e); }
+}
+
+(async () => {
+  await Promise.all([checkAuth(), checkHealth()]);
+  if (state.authed) await refreshTab();
+  render();
+  // Periodic health-check каждые 30 сек, чтобы баннер появлялся/исчезал автоматом
+  setInterval(async () => {
+    const wasOk = state.health.evolution;
+    await checkHealth();
+    if (wasOk !== state.health.evolution && state.authed) render();
+  }, 30000);
+})();
+</script>
+</body>
+</html>

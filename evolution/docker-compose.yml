@@ -1,0 +1,98 @@
+# Evolution API — локальный стек для разработки.
+# Идентичен боевому конфигу OmniDash, кроме имён/паролей.
+#
+# Команды:
+#   docker compose up -d           — поднять
+#   docker compose logs -f evolution-api  — лог
+#   docker compose down            — остановить
+#   docker compose down -v         — стереть данные
+#
+# После старта:
+#   http://localhost:8080            — Evolution
+#   http://localhost:8080/manager/   — встроенный UI (нужен apikey)
+#   apikey: evo_local_2134
+
+name: orbita-evo
+
+services:
+  evolution-postgres:
+    image: postgres:15-alpine
+    container_name: orbita-evo-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: evolution
+      POSTGRES_PASSWORD: evolution_local_2134
+      POSTGRES_DB: evolution
+    ports:
+      - "5432:5432"
+    volumes:
+      - evo_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U evolution"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  evolution-redis:
+    image: redis:7-alpine
+    container_name: orbita-evo-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - evo_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  evolution-api:
+    image: evoapicloud/evolution-api:v2.3.7
+    container_name: orbita-evo-api
+    restart: unless-stopped
+    depends_on:
+      evolution-postgres:
+        condition: service_healthy
+      evolution-redis:
+        condition: service_healthy
+    environment:
+      SERVER_URL: http://localhost:8080
+      SERVER_PORT: 8080
+
+      AUTHENTICATION_API_KEY: evo_local_2134
+
+      DATABASE_ENABLED: "true"
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: postgresql://evolution:evolution_local_2134@evolution-postgres:5432/evolution
+      DATABASE_SAVE_DATA_INSTANCE: "true"
+      DATABASE_SAVE_DATA_NEW_MESSAGE: "true"
+      DATABASE_SAVE_MESSAGE_UPDATE: "true"
+      DATABASE_SAVE_DATA_CONTACTS: "true"
+      DATABASE_SAVE_DATA_CHATS: "true"
+
+      CACHE_REDIS_ENABLED: "true"
+      CACHE_REDIS_URI: redis://evolution-redis:6379/0
+      CACHE_LOCAL_ENABLED: "false"
+
+      LOG_LEVEL: INFO
+      LOG_COLOR: "true"
+
+      CONFIG_SESSION_PHONE_CLIENT: Orbita-Local
+      QRCODE_LIMIT: 30
+      QRCODE_COLOR: '#198754'
+    volumes:
+      - evo_instances:/evolution/instances
+      - evo_store:/evolution/store
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  evo_postgres_data:
+  evo_redis_data:
+  evo_instances:
+  evo_store:

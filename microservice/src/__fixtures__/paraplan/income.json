@@ -1,0 +1,60 @@
+{
+  "success": true,
+  "totalCount": 5,
+  "sum": 36500,
+  "itemList": [
+    {
+      "id": "00000000-0000-4000-8000-000000000101",
+      "sum": 15000,
+      "paymentDate": { "year": 2026, "month": 10, "day": 20 },
+      "operationCategoryId": "00000000-0000-4000-8000-0000000000d1",
+      "operationSourceId": "00000000-0000-4000-8000-0000000000e1",
+      "fromToFinancialOperationType": "WORLD_TO_STUDENT",
+      "from": { "type": "WORLD" },
+      "to": { "type": "STUDENT", "student": { "id": "00000000-0000-4000-8000-0000000000a1", "name": "Ученик 1", "owned": true, "phone": { "phone": "77000000101", "main": true, "name": "Мама 1" } } },
+      "comment": ""
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000102",
+      "sum": 2000,
+      "paymentDate": { "year": 2026, "month": 10, "day": 20 },
+      "operationCategoryId": "00000000-0000-4000-8000-0000000000d2",
+      "operationSourceId": "00000000-0000-4000-8000-0000000000e1",
+      "fromToFinancialOperationType": "WORLD_TO_STUDENT",
+      "from": { "type": "WORLD" },
+      "to": { "type": "STUDENT", "student": { "id": "00000000-0000-4000-8000-0000000000a2", "name": "Ученик 2", "owned": true, "phone": { "phone": "77000000102", "main": true, "name": "Мама 2" } } },
+      "comment": ""
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000103",
+      "sum": 15000,
+      "paymentDate": { "year": 2026, "month": 10, "day": 21 },
+      "operationCategoryId": "00000000-0000-4000-8000-0000000000d1",
+      "operationSourceId": "00000000-0000-4000-8000-0000000000e1",
+      "fromToFinancialOperationType": "WORLD_TO_STUDENT",
+      "from": { "type": "WORLD" },
+      "to": { "type": "STUDENT", "student": { "id": "00000000-0000-4000-8000-0000000000a2", "name": "Ученик 2", "owned": true, "phone": { "phone": "77000000102", "main": true, "name": "Мама 2" } } },
+      "comment": ""
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000104",
+      "sum": 1500,
+      "paymentDate": { "year": 2026, "month": 10, "day": 21 },
+      "operationCategoryId": "00000000-0000-4000-8000-0000000000d3",
+      "operationSourceId": "00000000-0000-4000-8000-0000000000e1",
+      "fromToFinancialOperationType": "WORLD_TO_STUDENT",
+      "from": { "type": "WORLD" },
+      "to": { "type": "STUDENT", "student": { "id": "00000000-0000-4000-8000-0000000000a3", "name": "Ученик 3", "owned": true, "phone": { "phone": "77000000103", "main": true, "name": "Мама 3" } } },
+      "comment": ""
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000105",
+      "sum": 3000,
+      "paymentDate": { "year": 2026, "month": 10, "day": 21 },
+      "fromToFinancialOperationType": "WORLD_TO_COMPANY",
+      "from": { "type": "WORLD" },
+      "to": { "type": "COMPANY" },
+      "comment": ""
+    }
+  ]
+}

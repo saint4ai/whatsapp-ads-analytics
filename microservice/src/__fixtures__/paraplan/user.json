@@ -1,0 +1,20 @@
+{
+  "success": true,
+  "user": {
+    "id": "00000000-0000-4000-8000-0000000000f1",
+    "name": "Сотрудник просмотра",
+    "confirmed": true,
+    "readOnly": false,
+    "superOwner": false,
+    "currentCompanyId": "00000000-0000-4000-8000-00000000c0a1",
+    "expirationDate": { "year": 2027, "month": 1, "day": 1 },
+    "companyList": [
+      { "id": "00000000-0000-4000-8000-00000000c0a1", "name": "Филиал 1", "active": true, "userRole": "CUSTOM" },
+      { "id": "00000000-0000-4000-8000-00000000c0a2", "name": "Филиал 2", "active": true, "userRole": "CUSTOM" }
+    ],
+    "companySettings": {
+      "currency": "KZT",
+      "timeZone": { "id": "Asia/Almaty", "name": "Asia/Almaty" }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "student": {
+    "id": "00000000-0000-4000-8000-0000000000a3",
+    "name": "Ученик 3",
+    "owned": true,
+    "phone": { "phone": "77000000103", "main": true, "name": "Мама 3" },
+    "phoneList": [{ "phone": "77000000103", "main": true, "name": "Мама 3" }],
+    "creationDate": { "year": 2026, "month": 10, "day": 18 },
+    "statusId": "00000000-0000-4000-8000-0000000000f3",
+    "balance": 0
+  }
+}

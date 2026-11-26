@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600" role="img" aria-label="Тест уровня онлайн · 10 минут">
+<rect width="600" height="600" fill="#6b4de6"/>
+<circle cx="520" cy="90" r="170" fill="#f1ecff" opacity=".16"/>
+<circle cx="60" cy="560" r="140" fill="#f1ecff" opacity=".10"/>
+<text x="48" y="92" font-family="Arial,Helvetica,sans-serif" font-size="26" font-weight="700" fill="#f1ecff" letter-spacing="2">АКАДЕМИЯ НОВАЛИНГВА</text>
+<text x="48" y="300" font-family="Arial,Helvetica,sans-serif" font-size="68" font-weight="800" fill="#ffffff">Тест уровня</text>
+<text x="48" y="376" font-family="Arial,Helvetica,sans-serif" font-size="52" font-weight="800" fill="#f1ecff">онлайн · 10 минут</text>
+<text x="48" y="440" font-family="Arial,Helvetica,sans-serif" font-size="26" font-weight="600" fill="#ffffff" opacity=".9">И запись на пробный урок</text>
+<rect x="48" y="490" width="300" height="64" rx="32" fill="#f1ecff"/>
+<text x="198" y="531" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="26" font-weight="800" fill="#6b4de6">Пройти тест</text>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600" role="img" aria-label="Разговорный клуб">
+<rect width="600" height="600" fill="#0e9f80"/>
+<circle cx="520" cy="90" r="170" fill="#e6fff6" opacity=".16"/>
+<circle cx="60" cy="560" r="140" fill="#e6fff6" opacity=".10"/>
+<text x="48" y="92" font-family="Arial,Helvetica,sans-serif" font-size="26" font-weight="700" fill="#e6fff6" letter-spacing="2">АКАДЕМИЯ НОВАЛИНГВА</text>
+<text x="48" y="300" font-family="Arial,Helvetica,sans-serif" font-size="68" font-weight="800" fill="#ffffff">Разговорный</text>
+<text x="48" y="376" font-family="Arial,Helvetica,sans-serif" font-size="52" font-weight="800" fill="#e6fff6">клуб</text>
+<text x="48" y="440" font-family="Arial,Helvetica,sans-serif" font-size="26" font-weight="600" fill="#ffffff" opacity=".9">Начните говорить без страха</text>
+<rect x="48" y="490" width="300" height="64" rx="32" fill="#e6fff6"/>
+<text x="198" y="531" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="26" font-weight="800" fill="#0e9f80">Написать в WhatsApp</text>
+</svg>

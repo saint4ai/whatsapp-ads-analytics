@@ -1,0 +1,1439 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Центр знаний · дашборд Radar</title>
+<meta name="description" content="Как установить дашборд на телефон, где что находится и что значит каждая цифра.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#fbfbfb">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121419">
+<link rel="icon" type="image/png" sizes="32x32" href="/brand/app/client/favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Days+One&family=Mulish:wght@400;600;700;800&display=swap">
+<script>
+/* Тема как в дашборде: ключ dz-theme в localStorage; по умолчанию светлая,
+   «auto» (Как в телефоне) атрибут не ставит, тогда работает prefers-color-scheme. */
+(function(){
+  var t = null;
+  try { t = localStorage.getItem('dz-theme'); } catch(e){}
+  if (t !== 'dark' && t !== 'auto') t = 'light';
+  if (t !== 'auto') document.documentElement.setAttribute('data-theme', t);
+})();
+</script>
+<style>
+/* ═══ Токены Radar: те же значения, что в блоке .dz дашборда (Index.html) ═══
+   Days One только для цифр, Mulish для всего текста. Литеральных цветов вне токенов нет. */
+:root{
+  --blue:#103cf4; --sky:#20aeff; --lime:#cdeb52; --on-lime:#1f1f1f; --on-blue:#ffffff; --on-blue-2:rgba(255,255,255,.84);
+  --bg:#fbfbfb; --card:#f6f6f6; --card-in:#ffffff; --stage:#e8e9ec;
+  --fg:#1f1f1f; --muted:#5e5e5e; --line:rgba(31,31,31,.10); --hl:rgba(31,31,31,.06); --track:#dcdde0;
+  --link:#103cf4; --focus:#103cf4; --logo:#103cf4;
+  --mark:#1f1f1f; --mark-fill:rgba(205,235,82,.62);
+  --good:#12703b; --good-bg:#dcf2e4; --info:#1634d8; --info-bg:#e1e6fd; --warn:#7a4a00; --warn-bg:#fff3d6;
+  --grain-o:.12; --arc-fill:rgba(32,174,255,.22); --arc-edge:rgba(255,255,255,.16);
+  --chip-on-blue:rgba(255,255,255,.16);
+  --f-num:'Days One','Mulish',system-ui,sans-serif;
+  --f-txt:'Mulish',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+  --r-hero:28px; --r-card:20px; --r-tile:16px; --r-in:12px;
+  --gx:max(16px,env(safe-area-inset-left,0px)); --gxr:max(16px,env(safe-area-inset-right,0px));
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121419; --card:#1b1e25; --card-in:#242832; --stage:#0d0f14;
+    --fg:#f2f2f2; --muted:#a4abb8; --line:rgba(255,255,255,.12); --hl:rgba(255,255,255,.07); --track:#3a3f4b;
+    --link:#a5b6ff; --focus:#cdeb52; --logo:#ffffff; --mark:#cdeb52; --mark-fill:rgba(205,235,82,.26);
+    --good:#5bd58a; --good-bg:#0f2e1b; --info:#a5b6ff; --info-bg:#16205f; --warn:#f0bf6a; --warn-bg:#33270c;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121419; --card:#1b1e25; --card-in:#242832; --stage:#0d0f14;
+  --fg:#f2f2f2; --muted:#a4abb8; --line:rgba(255,255,255,.12); --hl:rgba(255,255,255,.07); --track:#3a3f4b;
+  --link:#a5b6ff; --focus:#cdeb52; --logo:#ffffff; --mark:#cdeb52; --mark-fill:rgba(205,235,82,.26);
+  --good:#5bd58a; --good-bg:#0f2e1b; --info:#a5b6ff; --info-bg:#16205f; --warn:#f0bf6a; --warn-bg:#33270c;
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:12px}
+@media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} }
+body{margin:0;background:var(--bg);color:var(--fg);font:400 16px/1.6 var(--f-txt);-webkit-font-smoothing:antialiased;overflow-wrap:break-word}
+img,svg{max-width:100%}
+a{color:var(--link);text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:6px}
+.hero :focus-visible{outline-color:var(--lime)}
+.hero .panel :focus-visible{outline-color:var(--focus)}
+button{font:inherit;color:inherit}
+.skip{position:absolute;left:var(--gx);top:-60px;background:var(--lime);color:var(--on-lime);font-weight:800;padding:12px 16px;border-radius:var(--r-in);z-index:50}
+.skip:focus{top:8px}
+.num{font-family:var(--f-num);font-weight:400;font-variant-numeric:tabular-nums}
+
+/* ── Шапка ── */
+.top{max-width:1120px;margin:0 auto;padding:max(14px,env(safe-area-inset-top,0px)) var(--gxr) 6px var(--gx);display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{display:block;height:26px;width:calc(26px * 273 / 96);background:var(--logo);-webkit-mask:url('/brand/radar-logo-mask.png') left center / contain no-repeat;mask:url('/brand/radar-logo-mask.png') left center / contain no-repeat;flex:0 0 auto}
+.top-r{margin-left:auto;display:flex;align-items:center;gap:12px}
+.back{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:0;border-radius:var(--r-btn,16px);background:var(--card);color:var(--fg);font-weight:700;font-size:14px;cursor:pointer}
+.back:hover{background:var(--hl)}
+.lang{display:inline-flex;background:var(--card);border-radius:16px;padding:3px}
+.lang button{min-width:52px;min-height:40px;padding:0 14px;border:0;border-radius:13px;background:transparent;color:var(--muted);font-weight:700;font-size:14px;cursor:pointer}
+.lang button[aria-pressed="true"]{background:var(--lime);color:var(--on-lime);font-weight:800}
+
+/* ── Каркас страницы ── */
+.page{max-width:1120px;margin:0 auto;padding:8px var(--gxr) 96px var(--gx)}
+.intro{padding:20px 0 8px}
+.intro h1{margin:0 0 12px;font-size:clamp(34px,8vw,56px);line-height:1.04;font-weight:800;letter-spacing:-.025em;text-wrap:balance}
+.intro p{margin:0;max-width:34em;font-size:18px;line-height:1.5;color:var(--muted)}
+
+.toc{margin:20px 0 8px}
+.toc-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:0;border-radius:16px;background:var(--card);font-weight:800;font-size:15px;cursor:pointer}
+.toc-btn::after{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .2s}
+.toc-btn[aria-expanded="true"]::after{transform:rotate(-135deg)}
+.toc ul{list-style:none;margin:8px 0 0;padding:6px;background:var(--card);border-radius:var(--r-card);counter-reset:toc;display:none;grid-template-columns:1fr 1fr;gap:2px}
+.toc ul.open{display:grid}
+.toc li{counter-increment:toc}
+.toc a{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 10px;border-radius:12px;color:var(--fg);text-decoration:none;font-weight:600;font-size:15px;line-height:1.25}
+.toc a::before{content:counter(toc,decimal-leading-zero);font:400 12px var(--f-num);color:var(--muted);min-width:20px}
+.toc a:hover{background:var(--hl)}
+.toc a[aria-current="true"]{background:var(--lime);color:var(--on-lime);font-weight:800}
+.toc a[aria-current="true"]::before{color:var(--on-lime)}
+@media (min-width:980px){
+  .layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:56px;align-items:start}
+  .toc{position:sticky;top:20px;margin:28px 0 0}
+  .toc-btn{display:none}
+  .toc ul{display:grid;grid-template-columns:1fr;background:transparent;padding:0;margin:0}
+  .intro{padding-top:28px}
+}
+@media (max-width:420px){ .toc ul{grid-template-columns:1fr} }
+.noscript-toc ul{display:grid}
+
+main{min-width:0}
+.sec{margin:72px 0 0;scroll-margin-top:12px}
+.sec:first-of-type{margin-top:28px}
+.sec > header{margin-bottom:24px}
+.no{display:block;font:400 13px var(--f-num);color:var(--muted);margin-bottom:6px;letter-spacing:.04em}
+.sec h2{margin:0 0 10px;font-size:clamp(26px,5.6vw,36px);line-height:1.12;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
+.sec h3{margin:32px 0 10px;font-size:19px;line-height:1.3;font-weight:800}
+.why{margin:0;max-width:36em;color:var(--muted);font-size:17px;line-height:1.55}
+.sec p{margin:0 0 14px;max-width:40em}
+.sec ul.pl,.sec ol.pl{margin:0 0 14px;padding-left:22px;max-width:40em}
+.sec ul.pl li,.sec ol.pl li{margin:0 0 8px}
+b{font-weight:800}
+code,.mono{font:700 14px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--card);padding:2px 6px;border-radius:6px;white-space:nowrap}
+
+/* ── Появление: один согласованный выход при загрузке ── */
+@media (prefers-reduced-motion: no-preference){
+  .rv{opacity:0;transform:translateY(14px);animation:rv .7s cubic-bezier(.23,1,.32,1) forwards;animation-delay:calc(var(--i,0) * 80ms)}
+  @keyframes rv{to{opacity:1;transform:none}}
+}
+
+/* ── Герой установки: синий, как воронка в дашборде ── */
+.hero{position:relative;isolation:isolate;overflow:hidden;background:var(--blue);color:var(--on-blue);border-radius:var(--r-hero);padding:28px 16px 16px}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:var(--grain-o);background-size:180px 180px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 2.2 0 0 0 -.95'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
+.hero::after{content:"";position:absolute;z-index:-1;pointer-events:none;width:620px;height:620px;border-radius:50%;right:-220px;top:-300px;
+  background:radial-gradient(closest-side,var(--arc-fill) 0,var(--arc-fill) 80%,transparent 100%),radial-gradient(closest-side,transparent 90%,var(--arc-edge) 97%,transparent 100%)}
+.hero .no{color:var(--on-blue-2)}
+.hero h2{color:var(--on-blue)}
+.hero .why{color:var(--on-blue-2)}
+.hero > header{padding:0 8px}
+.detect{margin:0 8px 16px;padding:10px 14px;border-radius:14px;background:var(--chip-on-blue);color:var(--on-blue);font-size:15px;font-weight:600;line-height:1.45}
+.detect[hidden]{display:none}
+.dev{display:flex;gap:8px;padding:0 8px;margin-bottom:14px}
+.dev button{min-height:48px;padding:0 22px;border:0;border-radius:16px;background:var(--chip-on-blue);color:var(--on-blue);font-weight:700;font-size:16px;cursor:pointer}
+.dev button[aria-selected="true"]{background:var(--lime);color:var(--on-lime);font-weight:800}
+.panel{background:var(--card-in);color:var(--fg);border-radius:var(--r-card);padding:16px}
+.br{display:flex;flex-wrap:wrap;gap:6px;background:var(--card);border-radius:16px;padding:4px;margin:0 0 20px}
+.br button{flex:1 1 calc(50% - 6px);min-height:44px;padding:6px 14px;border:0;border-radius:13px;background:transparent;color:var(--muted);font-weight:700;font-size:15px;line-height:1.2;cursor:pointer}
+.br button[aria-selected="true"]{background:var(--lime);color:var(--on-lime);font-weight:800}
+.br button:not([aria-selected="true"]):hover{background:var(--hl)}
+.pn-intro{margin:0 0 6px;font-size:16px;color:var(--muted)}
+.gen{margin:18px 0 0;font-size:14px;color:var(--muted)}
+@media (min-width:720px){ .steps .sch,.steps .nt{grid-column:2} .br button{flex:1 1 auto} .hero{padding:44px 32px 28px} .hero > header{padding:0 8px} .dev{padding:0 8px} .panel{padding:28px 32px} }
+
+/* ── Шаги: одно действие на шаг ── */
+.steps{list-style:none;margin:6px 0 0;padding:0;counter-reset:st}
+.steps > li{counter-increment:st;display:grid;grid-template-columns:36px minmax(0,1fr);column-gap:14px;padding:18px 0;border-top:1px solid var(--line)}
+.steps > li:first-child{border-top:0}
+.steps > li::before{content:counter(st);width:36px;height:36px;border-radius:50%;background:var(--lime);color:var(--on-lime);display:grid;place-items:center;font:400 15px var(--f-num);grid-row:1 / span 3}
+.steps .st{margin:0;font-size:17px;line-height:1.5;padding-top:4px;max-width:34em}
+.steps .st b{white-space:normal}
+.steps .sch{grid-column:1 / -1;margin-top:12px}
+.steps .nt{grid-column:1 / -1;margin:10px 0 0;font-size:15px;color:var(--muted);max-width:34em}
+.done{display:flex;gap:12px;align-items:flex-start;margin:6px 0 0;padding:16px;border-radius:var(--r-tile);background:var(--good-bg);color:var(--good)}
+.done svg{flex:0 0 22px;width:22px;height:22px;margin-top:2px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.done p{margin:0;font-weight:700;color:var(--fg);font-size:16px}
+.tip{margin:14px 0 0;padding:14px 16px;border-radius:var(--r-tile);background:var(--card);border-left:4px solid var(--lime);font-size:15px;max-width:40em}
+.tip p{margin:0 0 8px}
+.tip p:last-child{margin:0}
+.tip .sch{margin-top:10px}
+.tip.warn{background:var(--warn-bg);border-left-color:var(--warn);color:var(--fg)}
+.tip.warn b{color:var(--warn)}
+
+/* ── Схемы (SVG): лаймовое кольцо = «нажмите сюда» ── */
+.sch{display:block;width:100%;max-width:360px;height:auto;background:var(--stage);border-radius:var(--r-tile)}
+symbol .bg{fill:var(--card-in);stroke:var(--line);stroke-width:1}
+symbol .sf{fill:var(--card)}
+symbol .gr{fill:var(--track)}
+symbol .t{fill:var(--fg);font:800 12.5px var(--f-txt)}
+symbol .t2{fill:var(--muted);font:700 12.5px var(--f-txt)}
+symbol .tm{fill:var(--muted);font:600 11px var(--f-txt)}
+symbol .ic{fill:none;stroke:var(--fg);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+symbol .icf{fill:var(--fg)}
+symbol .hl{fill:var(--mark-fill);stroke:var(--mark);stroke-width:2}
+symbol .tap{fill:var(--mark-fill);stroke:var(--mark);stroke-width:2.5}
+symbol .hold{fill:none;stroke-dasharray:6 4}
+symbol .on{fill:var(--blue)}
+symbol .wh{fill:var(--on-blue)}
+@media (prefers-reduced-motion: no-preference){
+  symbol .tap{animation:tap 2s ease-in-out infinite}
+  @keyframes tap{0%,100%{stroke-opacity:1}50%{stroke-opacity:.35}}
+}
+
+/* ── Скриншоты с номерами ── */
+.shot{display:grid;gap:18px;margin:26px 0 8px;align-items:start}
+.shot .frame{border-radius:26px;overflow:hidden;border:1px solid var(--line);background:var(--card-in);max-width:340px}
+.shot.wide .frame{max-width:none}
+.shot img{display:block;width:100%;height:auto}
+.mk{list-style:none;margin:0;padding:0;counter-reset:mk;display:grid;gap:12px;max-width:34em}
+.mk li{counter-increment:mk;display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;font-size:16px;line-height:1.5}
+.mk li::before{content:counter(mk);width:28px;height:28px;border-radius:50%;background:var(--lime);color:var(--on-lime);border:2px solid var(--on-lime);display:grid;place-items:center;font:400 13px var(--f-num)}
+.mk b{font-weight:800}
+.shot-cap{margin:0 0 10px;font-weight:800;font-size:16px}
+@media (max-width:759px){ .shot.desk{display:none} }
+@media (min-width:760px){ .shot:not(.wide){grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:36px} }
+
+/* ── Словарь метрик ── */
+.tabs2{display:flex;gap:6px;background:var(--card);border-radius:16px;padding:4px;margin:0 0 6px;max-width:520px}
+.tabs2 button{flex:1;min-height:46px;padding:6px 12px;border:0;border-radius:13px;background:transparent;color:var(--muted);font-weight:700;font-size:15px;line-height:1.2;cursor:pointer}
+.tabs2 button[aria-selected="true"]{background:var(--lime);color:var(--on-lime);font-weight:800}
+.mx{margin:6px 0 0}
+.mx .m{display:grid;gap:4px 28px;padding:16px 0;border-top:1px solid var(--line)}
+.mx dt{font-weight:800;font-size:17px}
+.mx dd{margin:0}
+.mx dd p{margin:0 0 6px;max-width:38em}
+.mx .calc{color:var(--muted);font-size:15px}
+.tag{display:inline-block;margin-top:4px;padding:2px 10px;border-radius:999px;background:var(--card);color:var(--muted);font-size:13px;font-weight:700}
+@media (min-width:760px){ .mx .m{grid-template-columns:200px minmax(0,1fr)} }
+.cmp{margin:18px 0 0;padding:16px 18px;border-radius:var(--r-tile);background:var(--info-bg);color:var(--fg);max-width:40em}
+.cmp b{color:var(--info)}
+
+/* ── Формула прогноза ── */
+.calc-list{list-style:none;margin:10px 0 16px;padding:0;counter-reset:cl;display:grid;gap:10px;max-width:40em}
+.calc-list li{counter-increment:cl;display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px}
+.calc-list li::before{content:counter(cl);width:28px;height:28px;border-radius:50%;background:var(--card);display:grid;place-items:center;font:400 13px var(--f-num)}
+.formula{margin:16px 0;padding:18px 20px;border-radius:var(--r-card);background:var(--blue);color:var(--on-blue);font-size:18px;font-weight:800;line-height:1.4;max-width:40em}
+.formula small{display:block;margin-top:8px;font-size:15px;font-weight:600;color:var(--on-blue-2)}
+.formula .num{font-size:16px}
+
+/* ── Вопросы ── */
+details.q{border-top:1px solid var(--line);max-width:44em}
+details.q:last-of-type{border-bottom:1px solid var(--line)}
+details.q summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:56px;padding:12px 0;font-weight:800;font-size:17px;line-height:1.35;cursor:pointer}
+details.q summary::-webkit-details-marker{display:none}
+details.q summary::after{content:"";flex:0 0 10px;width:10px;height:10px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .2s;margin-right:4px}
+details.q[open] summary::after{transform:rotate(-135deg)}
+details.q > div{padding:0 0 16px}
+details.q p{margin:0 0 10px}
+
+.endnote{margin:72px 0 0;padding:20px;border-radius:var(--r-card);background:var(--card);max-width:44em}
+.endnote p{margin:0}
+.up{position:fixed;right:var(--gxr);bottom:max(16px,env(safe-area-inset-bottom,0px));width:52px;height:52px;border:0;border-radius:50%;background:var(--lime);color:var(--on-lime);display:grid;place-items:center;cursor:pointer;box-shadow:0 0 0 2px var(--on-lime) inset;z-index:20}
+.up[hidden]{display:none}
+.up svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+@media print{ .up,.toc,.top-r{display:none} }
+</style>
+</head>
+<body>
+<a class="skip" href="#main" data-t="skip">К содержимому</a>
+
+<!-- Схемы установки: общий набор, ниже подключаются через <use>. Подписи на схемах как на телефоне с русским языком. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <clipPath id="cp34"><rect x="24" y="22" width="34" height="34" rx="8"/></clipPath>
+    <clipPath id="cp52"><rect x="26" y="58" width="52" height="52" rx="12"/></clipPath>
+    <clipPath id="cp50"><rect x="100" y="86" width="50" height="50" rx="12"/></clipPath>
+    <clipPath id="cp48"><rect x="30" y="28" width="48" height="48" rx="12"/></clipPath>
+    <clipPath id="cp46"><circle cx="125" cy="100" r="23"/></clipPath>
+  </defs>
+
+  <symbol id="sc-bar26" viewBox="0 0 320 92">
+    <rect class="gr" x="22" y="14" width="170" height="8" rx="4"/><rect class="gr" x="22" y="28" width="110" height="8" rx="4"/>
+    <rect class="bg" x="10" y="42" width="300" height="42" rx="21"/>
+    <circle class="sf" cx="34" cy="63" r="14"/><path class="ic" d="M37 56 31 63 37 70"/>
+    <rect class="sf" x="56" y="49" width="192" height="28" rx="14"/>
+    <text class="t" x="152" y="67.5" text-anchor="middle">dash.example.kz</text>
+    <circle class="sf" cx="283" cy="63" r="14"/>
+    <circle class="icf" cx="276" cy="63" r="1.8"/><circle class="icf" cx="283" cy="63" r="1.8"/><circle class="icf" cx="290" cy="63" r="1.8"/>
+    <circle class="tap" cx="283" cy="63" r="19"/>
+  </symbol>
+
+  <symbol id="sc-hold26" viewBox="0 0 320 156">
+    <rect class="bg" x="116" y="8" width="194" height="90" rx="16"/>
+    <rect class="hl" x="122" y="14" width="182" height="26" rx="10"/>
+    <text class="t" x="136" y="31.5">Поделиться</text>
+    <text class="t2" x="136" y="57">Скопировать</text>
+    <text class="t2" x="136" y="83">Голосовой поиск</text>
+    <rect class="bg" x="10" y="108" width="300" height="42" rx="21"/>
+    <circle class="sf" cx="34" cy="129" r="14"/><path class="ic" d="M37 122 31 129 37 136"/>
+    <rect class="sf" x="56" y="115" width="192" height="28" rx="14"/>
+    <text class="t" x="152" y="133.5" text-anchor="middle">dash.example.kz</text>
+    <circle class="sf" cx="283" cy="129" r="14"/>
+    <circle class="icf" cx="276" cy="129" r="1.8"/><circle class="icf" cx="283" cy="129" r="1.8"/><circle class="icf" cx="290" cy="129" r="1.8"/>
+    <rect class="tap hold" x="52" y="112" width="200" height="34" rx="17"/>
+  </symbol>
+
+  <symbol id="sc-menu26" viewBox="0 0 320 150">
+    <rect class="bg" x="60" y="8" width="250" height="134" rx="18"/>
+    <rect class="gr" x="80" y="24" width="120" height="8" rx="4"/><circle class="gr" cx="290" cy="28" r="8"/>
+    <rect class="hl" x="66" y="46" width="238" height="34" rx="10"/>
+    <text class="t" x="82" y="67.5">Поделиться</text>
+    <path class="ic" d="M284 72V59M278.5 64.5 284 59l5.500 5.500M277 68v8h14v-8"/>
+    <rect class="gr" x="80" y="98" width="140" height="8" rx="4"/><circle class="gr" cx="290" cy="102" r="8"/>
+    <rect class="gr" x="80" y="120" width="96" height="8" rx="4"/>
+  </symbol>
+
+  <symbol id="sc-share" viewBox="0 0 320 232">
+    <rect class="bg" x="10" y="8" width="300" height="216" rx="20"/>
+    <image href="/brand/app/client/icon-192.png" x="24" y="22" width="34" height="34" clip-path="url(#cp34)"/>
+    <text class="t" x="68" y="36">Ваш проект</text><text class="tm" x="68" y="51">dash.example.kz</text>
+    <circle class="gr" cx="44" cy="88" r="16"/><circle class="gr" cx="100" cy="88" r="16"/><circle class="gr" cx="156" cy="88" r="16"/><circle class="gr" cx="212" cy="88" r="16"/><circle class="gr" cx="268" cy="88" r="16"/>
+    <rect class="sf" x="22" y="118" width="276" height="96" rx="14"/>
+    <rect class="gr" x="38" y="132" width="130" height="8" rx="4"/>
+    <rect class="gr" x="38" y="154" width="170" height="8" rx="4"/>
+    <rect class="hl" x="26" y="168" width="268" height="34" rx="10"/>
+    <text class="t" x="40" y="189.5">На экран «Домой»</text>
+    <rect class="ic" x="266" y="178" width="16" height="16" rx="4"/><path class="ic" d="M274 182v8M270 186h8"/>
+  </symbol>
+
+  <symbol id="sc-add" viewBox="0 0 320 206">
+    <rect class="bg" x="10" y="8" width="300" height="190" rx="20"/>
+    <text class="t2" x="26" y="36">Отмена</text>
+    <text class="t" x="150" y="36" text-anchor="middle">На экран «Домой»</text>
+    <rect class="tap" x="228" y="17" width="72" height="28" rx="14"/><text class="t" x="264" y="36" text-anchor="middle">Добавить</text>
+    <image href="/brand/app/client/icon-192.png" x="26" y="58" width="52" height="52" clip-path="url(#cp52)"/>
+    <rect class="sf" x="90" y="58" width="208" height="52" rx="12"/>
+    <text class="t" x="104" y="80">Ваш проект</text><text class="tm" x="104" y="98">dash.example.kz</text>
+    <rect class="hl" x="22" y="126" width="276" height="56" rx="14"/>
+    <text class="t" x="36" y="159">Открыть как веб-приложение</text>
+    <rect class="on" x="254" y="145" width="36" height="22" rx="11"/><circle class="wh" cx="279" cy="156" r="9"/>
+  </symbol>
+
+  <symbol id="sc-home" viewBox="0 0 320 214">
+    <rect class="gr" x="30" y="14" width="52" height="52" rx="13"/><rect class="gr" x="100" y="14" width="52" height="52" rx="13"/><rect class="gr" x="170" y="14" width="52" height="52" rx="13"/><rect class="gr" x="240" y="14" width="52" height="52" rx="13"/>
+    <rect class="gr" x="30" y="86" width="52" height="52" rx="13"/><rect class="gr" x="170" y="86" width="52" height="52" rx="13"/><rect class="gr" x="240" y="86" width="52" height="52" rx="13"/>
+    <image href="/brand/app/client/icon-192.png" x="100" y="86" width="50" height="50" clip-path="url(#cp50)"/>
+    <rect class="tap" x="94" y="80" width="62" height="62" rx="17" style="fill:none"/>
+    <text class="t" x="125" y="156" text-anchor="middle">Ваш проект</text>
+    <rect class="bg" x="22" y="172" width="276" height="34" rx="17"/>
+    <circle class="gr" cx="68" cy="189" r="9"/><circle class="gr" cx="124" cy="189" r="9"/><circle class="gr" cx="180" cy="189" r="9"/><circle class="gr" cx="236" cy="189" r="9"/>
+  </symbol>
+
+  <symbol id="sc-bar18" viewBox="0 0 320 104">
+    <rect class="bg" x="10" y="8" width="300" height="34" rx="17"/>
+    <text class="t" x="160" y="29.5" text-anchor="middle">dash.example.kz</text>
+    <rect class="bg" x="10" y="54" width="300" height="42" rx="21"/>
+    <path class="ic" d="M54 68 47 75 54 82"/><path class="ic" d="M104 68 111 75 104 82"/>
+    <rect class="ic" x="152" y="70" width="16" height="14" rx="3"/><path class="ic" d="M160 76V61M155 66l5-5 5 5"/>
+    <path class="ic" d="M208 68h14v14h-14zM215 68v14"/>
+    <rect class="ic" x="262" y="70" width="12" height="12" rx="2"/><path class="ic" d="M266 66h12v12"/>
+    <circle class="tap" cx="160" cy="75" r="19"/>
+  </symbol>
+
+  <symbol id="sc-chromeios" viewBox="0 0 320 66">
+    <rect class="bg" x="10" y="12" width="300" height="42" rx="21"/>
+    <rect class="sf" x="22" y="19" width="236" height="28" rx="14"/>
+    <text class="t" x="140" y="37.500" text-anchor="middle">dash.example.kz</text>
+    <rect class="ic" x="276" y="31" width="16" height="14" rx="3"/><path class="ic" d="M284 37V22M279 27l5-5 5 5"/>
+    <circle class="tap" cx="284" cy="33" r="18"/>
+  </symbol>
+
+  <symbol id="sc-appios" viewBox="0 0 320 204">
+    <rect class="bg" x="10" y="8" width="300" height="188" rx="20"/>
+    <text class="t2" x="26" y="38">Закрыть</text>
+    <text class="tm" x="160" y="38" text-anchor="middle">dash.example.kz</text>
+    <circle class="sf" cx="284" cy="34" r="14"/>
+    <circle class="icf" cx="277" cy="34" r="1.8"/><circle class="icf" cx="284" cy="34" r="1.8"/><circle class="icf" cx="291" cy="34" r="1.8"/>
+    <circle class="tap" cx="284" cy="34" r="19"/>
+    <rect class="bg" x="110" y="64" width="192" height="116" rx="16"/>
+    <rect class="gr" x="128" y="80" width="110" height="8" rx="4"/>
+    <rect class="hl" x="116" y="100" width="180" height="34" rx="10"/>
+    <text class="t" x="130" y="121.500">Открыть в Safari</text>
+    <rect class="gr" x="128" y="152" width="130" height="8" rx="4"/>
+  </symbol>
+
+  <symbol id="sc-chromeand" viewBox="0 0 320 206">
+    <rect class="bg" x="10" y="10" width="300" height="42" rx="21"/>
+    <rect class="sf" x="22" y="17" width="236" height="28" rx="14"/>
+    <text class="t" x="140" y="35.500" text-anchor="middle">dash.example.kz</text>
+    <circle class="icf" cx="287" cy="24" r="2"/><circle class="icf" cx="287" cy="31" r="2"/><circle class="icf" cx="287" cy="38" r="2"/>
+    <circle class="tap" cx="287" cy="31" r="18"/>
+    <rect class="bg" x="96" y="60" width="214" height="138" rx="14"/>
+    <rect class="gr" x="114" y="78" width="110" height="8" rx="4"/>
+    <rect class="gr" x="114" y="102" width="140" height="8" rx="4"/>
+    <rect class="hl" x="102" y="120" width="202" height="34" rx="10"/>
+    <text class="t" x="116" y="141.500">Установить приложение</text>
+    <rect class="gr" x="114" y="172" width="100" height="8" rx="4"/>
+  </symbol>
+
+  <symbol id="sc-installand" viewBox="0 0 320 168">
+    <rect class="bg" x="10" y="8" width="300" height="152" rx="24"/>
+    <image href="/brand/app/client/icon-192.png" x="30" y="28" width="48" height="48" clip-path="url(#cp48)"/>
+    <text class="t" x="92" y="48">Установить приложение</text>
+    <text class="tm" x="92" y="66">Ваш проект · dash.example.kz</text>
+    <rect class="sf" x="136" y="104" width="76" height="34" rx="17"/><text class="t2" x="174" y="125.500" text-anchor="middle">Отмена</text>
+    <rect class="tap" x="218" y="104" width="84" height="34" rx="17"/><text class="t" x="260" y="125.500" text-anchor="middle">Установить</text>
+  </symbol>
+
+  <symbol id="sc-homeand" viewBox="0 0 320 196">
+    <circle class="gr" cx="52" cy="40" r="24"/><circle class="gr" cx="125" cy="40" r="24"/><circle class="gr" cx="198" cy="40" r="24"/><circle class="gr" cx="271" cy="40" r="24"/>
+    <circle class="gr" cx="52" cy="108" r="24"/><circle class="gr" cx="198" cy="108" r="24"/><circle class="gr" cx="271" cy="108" r="24"/>
+    <image href="/brand/app/client/icon-192.png" x="102" y="77" width="46" height="46" clip-path="url(#cp46)" preserveAspectRatio="xMidYMid slice"/>
+    <circle class="tap" cx="125" cy="100" r="30" style="fill:none"/>
+    <text class="t" x="125" y="146" text-anchor="middle">Ваш проект</text>
+    <rect class="bg" x="22" y="160" width="276" height="30" rx="15"/>
+    <circle class="gr" cx="74" cy="175" r="8"/><circle class="gr" cx="132" cy="175" r="8"/><circle class="gr" cx="190" cy="175" r="8"/><circle class="gr" cx="248" cy="175" r="8"/>
+  </symbol>
+
+  <symbol id="sc-samsung" viewBox="0 0 320 228">
+    <rect class="bg" x="150" y="8" width="160" height="128" rx="14"/>
+    <rect class="gr" x="166" y="24" width="90" height="8" rx="4"/>
+    <rect class="gr" x="166" y="48" width="110" height="8" rx="4"/>
+    <rect class="hl" x="156" y="68" width="148" height="34" rx="10"/>
+    <text class="t" x="164" y="89.500" style="font-size:12px">Добавить страницу в</text>
+    <rect class="gr" x="166" y="116" width="80" height="8" rx="4"/>
+    <rect class="bg" x="10" y="52" width="128" height="104" rx="14"/>
+    <rect class="gr" x="24" y="70" width="70" height="8" rx="4"/>
+    <rect class="gr" x="24" y="92" width="86" height="8" rx="4"/>
+    <rect class="hl" x="16" y="110" width="116" height="34" rx="10"/>
+    <text class="t" x="24" y="131.500">Главный экран</text>
+    <rect class="bg" x="10" y="172" width="300" height="44" rx="22"/>
+    <path class="ic" d="M274 187h20M274 194h20M274 201h20"/>
+    <circle class="tap" cx="284" cy="194" r="19"/>
+  </symbol>
+
+  <symbol id="sc-appand" viewBox="0 0 320 178">
+    <rect class="bg" x="10" y="8" width="300" height="162" rx="20"/>
+    <path class="ic" d="M28 26l12 12M40 26 28 38"/>
+    <text class="tm" x="160" y="36" text-anchor="middle">dash.example.kz</text>
+    <circle class="icf" cx="287" cy="25" r="2"/><circle class="icf" cx="287" cy="32" r="2"/><circle class="icf" cx="287" cy="39" r="2"/>
+    <circle class="tap" cx="287" cy="32" r="18"/>
+    <rect class="bg" x="100" y="58" width="202" height="104" rx="14"/>
+    <rect class="gr" x="118" y="74" width="100" height="8" rx="4"/>
+    <rect class="hl" x="106" y="92" width="190" height="34" rx="10"/>
+    <text class="t" x="120" y="113.500">Открыть в Chrome</text>
+    <rect class="gr" x="118" y="142" width="120" height="8" rx="4"/>
+  </symbol>
+</svg>
+
+<header class="top rv" style="--i:0">
+  <span class="logo" role="img" aria-label="Radar" data-t-aria="a_logo"></span>
+  <div class="top-r">
+    <button type="button" class="back" id="back" hidden data-t="back">Вернуться в дашборд</button>
+    <div class="lang" role="group" aria-label="Язык" data-t-aria="a_lang">
+      <button type="button" data-lang="ru" aria-pressed="true">РУС</button>
+      <button type="button" data-lang="kk" aria-pressed="false">ҚАЗ</button>
+    </div>
+  </div>
+</header>
+
+<div class="page">
+  <div class="layout">
+    <div class="side">
+      <div class="intro rv" style="--i:1">
+        <h1 data-t="h1">Центр знаний</h1>
+        <p data-t="lead">Как установить дашборд на телефон, где что находится и что значит каждая цифра.</p>
+      </div>
+      <nav class="toc rv" style="--i:2" aria-label="Разделы" data-t-aria="a_toc">
+        <button type="button" class="toc-btn" id="tocBtn" aria-expanded="false" aria-controls="tocList" data-t="toc_btn">Разделы</button>
+        <ul id="tocList">
+          <li><a href="#install" data-t="t_install">Установка на телефон</a></li>
+          <li><a href="#start" data-t="t_start">Первый вход</a></li>
+          <li><a href="#overview" data-t="t_overview">Обзор</a></li>
+          <li><a href="#metrics" data-t="t_metrics">Метрики</a></li>
+          <li><a href="#campaigns" data-t="t_campaigns">Кампании</a></li>
+          <li><a href="#sales" data-t="t_sales">Продажи</a></li>
+          <li><a href="#forecast" data-t="t_forecast">Прогноз</a></li>
+          <li><a href="#pixel" data-t="t_pixel">Пиксель</a></li>
+          <li><a href="#recon" data-t="t_recon">Сверка</a></li>
+          <li><a href="#filters" data-t="t_filters">Период и фильтры</a></li>
+          <li><a href="#faq" data-t="t_faq">Вопросы</a></li>
+        </ul>
+      </nav>
+      <noscript><style>#tocList{display:grid !important}.toc-btn{display:none}</style></noscript>
+    </div>
+
+    <main id="main">
+
+<!-- ═══ 01 УСТАНОВКА ═══ -->
+<section class="sec hero rv" style="--i:3" id="install" aria-labelledby="h-install">
+  <header>
+    <span class="no">01</span>
+    <h2 id="h-install" data-t="i_h">Установите дашборд на телефон</h2>
+    <p class="why" data-t="i_why">На экране «Домой» появится значок Radar. Дашборд откроется одним касанием, как обычное приложение: на весь экран, без адресной строки и без поиска ссылки в чате. Установка занимает минуту.</p>
+  </header>
+
+  <p class="detect" id="d-ios" hidden role="status" data-t="d_ios">Определили ваше устройство: iPhone. Нужная вкладка выбрана, переключить её можно ниже.</p>
+  <p class="detect" id="d-and" hidden role="status" data-t="d_and">Определили ваше устройство: Android. Нужная вкладка выбрана, переключить её можно ниже.</p>
+  <p class="detect" id="d-app" hidden role="status" data-t="d_app">Вы открыли страницу внутри мессенджера или другого приложения. Отсюда значок не поставить: сначала откройте страницу в браузере. Нужная подсказка уже выбрана.</p>
+  <p class="detect" id="d-desk" hidden role="status" data-t="d_desk">Вы открыли страницу на компьютере. Значок ставят на телефоне: откройте эту страницу на нём или отправьте себе ссылку.</p>
+
+  <div class="dev" role="tablist" aria-label="Устройство" data-t-aria="a_dev" id="tl-dev">
+    <button type="button" role="tab" id="tab-ios" aria-selected="true" aria-controls="pn-ios">iPhone</button>
+    <button type="button" role="tab" id="tab-and" aria-selected="false" aria-controls="pn-and" tabindex="-1">Android</button>
+  </div>
+
+  <div class="panel">
+    <!-- ───── iPhone ───── -->
+    <div role="tabpanel" id="pn-ios" aria-labelledby="tab-ios">
+      <div class="br" role="tablist" aria-label="Браузер" data-t-aria="a_br" id="tl-ios">
+        <button type="button" role="tab" id="tab-ios-26" aria-selected="true" aria-controls="pn-ios-26" data-t="b_s26">Safari, iOS 26 и новее</button>
+        <button type="button" role="tab" id="tab-ios-18" aria-selected="false" aria-controls="pn-ios-18" tabindex="-1" data-t="b_s18">Safari, iOS 17–18</button>
+        <button type="button" role="tab" id="tab-ios-chrome" aria-selected="false" aria-controls="pn-ios-chrome" tabindex="-1">Chrome</button>
+        <button type="button" role="tab" id="tab-ios-app" aria-selected="false" aria-controls="pn-ios-app" tabindex="-1" data-t="b_app">Из мессенджера</button>
+      </div>
+
+      <div role="tabpanel" id="pn-ios-26" aria-labelledby="tab-ios-26">
+        <p class="pn-intro" data-t="s26_intro">Для iPhone с iOS 26 и новее. Нет кнопки «Ещё» рядом с адресной строкой? Откройте соседнюю вкладку.</p>
+        <ol class="steps">
+          <li><p class="st" data-t="s26_1">Откройте дашборд в Safari.</p></li>
+          <li><p class="st" data-t="s26_2">Коснитесь кнопки <b>«Ещё»</b> (три точки) справа от адресной строки.</p>
+            <svg class="sch" viewBox="0 0 320 92" role="img" aria-label="Нижняя панель Safari: справа от адресной строки кнопка с тремя точками, вокруг неё кольцо" data-t-aria="a_bar26"><use href="#sc-bar26"/></svg></li>
+          <li><p class="st" data-t="s26_3">В меню коснитесь <b>«Поделиться»</b>.</p>
+            <svg class="sch" viewBox="0 0 320 150" role="img" aria-label="Меню: пункт «Поделиться» выделен" data-t-aria="a_menu26"><use href="#sc-menu26"/></svg></li>
+          <li><p class="st" data-t="s26_4">Прокрутите список вниз и коснитесь <b>«На экран «Домой»»</b>.</p>
+            <svg class="sch" viewBox="0 0 320 232" role="img" aria-label="Лист «Поделиться»: в нижней части списка выделен пункт «На экран «Домой»»" data-t-aria="a_share"><use href="#sc-share"/></svg>
+            <p class="nt" data-t="s26_4n">Пункт может называться и «Добавить на экран «Домой»». Нет его в списке? Пролистайте список до конца, коснитесь «Редактировать действия» и добавьте этот пункт.</p></li>
+          <li><p class="st" data-t="s26_5">Оставьте включённым переключатель <b>«Открыть как веб-приложение»</b>.</p>
+            <svg class="sch" viewBox="0 0 320 206" role="img" aria-label="Окно добавления: включён переключатель «Открыть как веб-приложение», справа вверху кнопка «Добавить»" data-t-aria="a_add"><use href="#sc-add"/></svg></li>
+          <li><p class="st" data-t="s26_6">Коснитесь <b>«Добавить»</b> в правом верхнем углу.</p></li>
+        </ol>
+        <div class="tip">
+          <p data-t="s26_t1"><b>Короче:</b> нажмите и держите адресную строку, пока не появится меню. Выберите «Поделиться» и переходите к шагу 4.</p>
+          <svg class="sch" viewBox="0 0 320 156" role="img" aria-label="Долгое нажатие на адресную строку открывает меню: «Поделиться», «Скопировать», «Голосовой поиск»" data-t-aria="a_hold"><use href="#sc-hold26"/></svg>
+        </div>
+        <div class="tip">
+          <p data-t="s26_t2"><b>Кнопки «Ещё» нет?</b> Значит, в Safari выбран вид вкладок «Внизу» или «Вверху» («Настройки → Приложения → Safari → Вкладки»). Тогда значок «Поделиться» (квадрат со стрелкой вверх) уже на панели: коснитесь его и переходите к шагу 4.</p>
+        </div>
+        <div class="done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.500 19 7"/></svg><p data-t="s26_ok">Получилось, если на экране «Домой» появился значок Radar. Коснитесь его: дашборд запустится на весь экран, без адресной строки Safari.</p></div>
+        <svg class="sch" style="margin-top:12px" viewBox="0 0 320 214" role="img" aria-label="Экран «Домой» со значком Radar и подписью «Ваш проект»" data-t-aria="a_home"><use href="#sc-home"/></svg>
+      </div>
+
+      <div role="tabpanel" id="pn-ios-18" aria-labelledby="tab-ios-18" hidden>
+        <p class="pn-intro" data-t="s18_intro">Для iPhone с iOS 17 и 18. Кнопка «Поделиться» лежит на нижней панели Safari.</p>
+        <ol class="steps">
+          <li><p class="st" data-t="s18_1">Откройте дашборд в Safari.</p></li>
+          <li><p class="st" data-t="s18_2">Коснитесь кнопки <b>«Поделиться»</b> (квадрат со стрелкой вверх) на нижней панели.</p>
+            <svg class="sch" viewBox="0 0 320 104" role="img" aria-label="Нижняя панель Safari: в середине кнопка «Поделиться», вокруг неё кольцо" data-t-aria="a_bar18"><use href="#sc-bar18"/></svg></li>
+          <li><p class="st" data-t="s18_3">Прокрутите список вниз и коснитесь <b>«На экран «Домой»»</b>.</p>
+            <svg class="sch" viewBox="0 0 320 232" role="img" aria-label="Лист «Поделиться»: в нижней части списка выделен пункт «На экран «Домой»»" data-t-aria="a_share"><use href="#sc-share"/></svg>
+            <p class="nt" data-t="s18_3n">Пункт может называться и «Добавить на экран «Домой»». Нет его в списке? Пролистайте список до конца, коснитесь «Редактировать действия» и добавьте этот пункт.</p></li>
+          <li><p class="st" data-t="s18_4">Если видите переключатель <b>«Открыть как веб-приложение»</b>, оставьте его включённым.</p>
+            <svg class="sch" viewBox="0 0 320 206" role="img" aria-label="Окно добавления: включён переключатель «Открыть как веб-приложение», справа вверху кнопка «Добавить»" data-t-aria="a_add"><use href="#sc-add"/></svg></li>
+          <li><p class="st" data-t="s18_5">Коснитесь <b>«Добавить»</b> в правом верхнем углу.</p></li>
+        </ol>
+        <div class="done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.500 19 7"/></svg><p data-t="s18_ok">Получилось, если на экране «Домой» появился значок Radar. Коснитесь его: дашборд откроется как приложение.</p></div>
+      </div>
+
+      <div role="tabpanel" id="pn-ios-chrome" aria-labelledby="tab-ios-chrome" hidden>
+        <p class="pn-intro" data-t="ch_intro">Надёжнее поставить значок через Safari: скопируйте адрес страницы, откройте Safari и пройдите шаги из его вкладок. В Chrome на iPhone это тоже возможно, вот путь.</p>
+        <ol class="steps">
+          <li><p class="st" data-t="ch_1">Откройте дашборд в Chrome.</p></li>
+          <li><p class="st" data-t="ch_2">Коснитесь значка <b>«Поделиться»</b> справа в адресной строке.</p>
+            <svg class="sch" viewBox="0 0 320 66" role="img" aria-label="Адресная строка Chrome: справа значок «Поделиться», вокруг него кольцо" data-t-aria="a_chios"><use href="#sc-chromeios"/></svg></li>
+          <li><p class="st" data-t="ch_3">Прокрутите список вниз и найдите пункт <b>«На экран «Домой»»</b>. В Chrome он может называться «Добавить на экран «Домой»».</p>
+            <svg class="sch" viewBox="0 0 320 232" role="img" aria-label="Лист «Поделиться»: в нижней части списка выделен пункт «На экран «Домой»»" data-t-aria="a_share"><use href="#sc-share"/></svg></li>
+          <li><p class="st" data-t="ch_4">Коснитесь <b>«Добавить»</b> в правом верхнем углу.</p></li>
+        </ol>
+        <div class="tip warn"><p data-t="ch_t"><b>Нет такого пункта?</b> Откройте страницу в Safari: скопируйте адрес, вставьте его в адресную строку Safari и пройдите шаги на вкладке Safari.</p></div>
+        <div class="done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.500 19 7"/></svg><p data-t="ch_ok">Получилось, если на экране «Домой» появился значок Radar.</p></div>
+      </div>
+
+      <div role="tabpanel" id="pn-ios-app" aria-labelledby="tab-ios-app" hidden>
+        <p class="pn-intro" data-t="ia_intro">Окно внутри Telegram, Instagram или другого приложения похоже на браузер, но значок «Домой» отсюда не поставить. Сначала откройте страницу в Safari: это десять секунд.</p>
+        <ol class="steps">
+          <li><p class="st" data-t="ia_1">Коснитесь кнопки меню в окне: <b>«•••»</b> или <b>«Поделиться»</b>. Обычно она вверху справа или внизу.</p>
+            <svg class="sch" viewBox="0 0 320 204" role="img" aria-label="Окно внутри мессенджера: справа вверху кнопка с тремя точками, в меню выделен пункт «Открыть в Safari»" data-t-aria="a_appios"><use href="#sc-appios"/></svg></li>
+          <li><p class="st" data-t="ia_2">Выберите <b>«Открыть в Safari»</b>.</p></li>
+          <li><p class="st" data-t="ia_3">Дальше действуйте по вкладке «Safari, iOS 26 и новее» или «Safari, iOS 17–18».</p></li>
+        </ol>
+        <div class="tip">
+          <p data-t="ia_t1"><b>Нет пункта «Открыть в Safari»?</b> Скопируйте ссылку из чата, откройте Safari и вставьте её в адресную строку.</p>
+          <p data-t="ia_t2"><b>Telegram:</b> чтобы ссылки всегда открывались в Safari, зайдите в «Настройки → Данные и память → Браузер» и выберите Safari.</p>
+          <p data-t="ia_t3"><b>WhatsApp:</b> на iPhone он обычно сразу открывает ссылки в Safari. Если открыл внутри приложения, действуйте так же, как выше.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ───── Android ───── -->
+    <div role="tabpanel" id="pn-and" aria-labelledby="tab-and" hidden>
+      <div class="br" role="tablist" aria-label="Браузер" data-t-aria="a_br" id="tl-and">
+        <button type="button" role="tab" id="tab-and-chrome" aria-selected="true" aria-controls="pn-and-chrome">Chrome</button>
+        <button type="button" role="tab" id="tab-and-sam" aria-selected="false" aria-controls="pn-and-sam" tabindex="-1">Samsung Internet</button>
+        <button type="button" role="tab" id="tab-and-app" aria-selected="false" aria-controls="pn-and-app" tabindex="-1" data-t="b_app">Из мессенджера</button>
+      </div>
+
+      <div role="tabpanel" id="pn-and-chrome" aria-labelledby="tab-and-chrome">
+        <p class="pn-intro" data-t="ac_intro">Для Chrome на Android. Значок появится в списке приложений и на экране «Домой», а дашборд будет открываться в отдельном окне, как приложение.</p>
+        <ol class="steps">
+          <li><p class="st" data-t="ac_1">Откройте дашборд в Chrome.</p></li>
+          <li><p class="st" data-t="ac_2">Коснитесь значка <b>«⋮»</b> («Ещё») справа от адресной строки.</p>
+            <svg class="sch" viewBox="0 0 320 206" role="img" aria-label="Chrome: справа от адресной строки три вертикальные точки, в меню выделен пункт «Установить приложение»" data-t-aria="a_chand"><use href="#sc-chromeand"/></svg></li>
+          <li><p class="st" data-t="ac_3">Выберите <b>«Установить приложение»</b>.</p>
+            <p class="nt" data-t="ac_3n">В вашей версии Chrome пункт может называться «Установить и создать ярлык» или «Добавить на главный экран». Выбирайте любой из них.</p></li>
+          <li><p class="st" data-t="ac_4">Коснитесь <b>«Установить»</b>.</p>
+            <svg class="sch" viewBox="0 0 320 168" role="img" aria-label="Окно установки: справа внизу кнопка «Установить»" data-t-aria="a_inst"><use href="#sc-installand"/></svg></li>
+        </ol>
+        <div class="tip warn"><p data-t="ac_t"><b>Нет пункта «Установить приложение»?</b> Обновите Chrome и откройте страницу заново. Из встроенного окна мессенджера установить нельзя: откройте страницу в Chrome.</p></div>
+        <div class="done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.500 19 7"/></svg><p data-t="ac_ok">Получилось, если на экране «Домой» или в списке приложений появился значок Radar. Коснитесь его: дашборд откроется в отдельном окне.</p></div>
+        <svg class="sch" style="margin-top:12px" viewBox="0 0 320 196" role="img" aria-label="Экран Android со значком Radar и подписью «Ваш проект»" data-t-aria="a_homeand"><use href="#sc-homeand"/></svg>
+      </div>
+
+      <div role="tabpanel" id="pn-and-sam" aria-labelledby="tab-and-sam" hidden>
+        <p class="pn-intro" data-t="sa_intro">Для Samsung Internet. Подписи пунктов зависят от версии браузера: ищите близкие по смыслу.</p>
+        <ol class="steps">
+          <li><p class="st" data-t="sa_1">Откройте дашборд в Samsung Internet.</p></li>
+          <li><p class="st" data-t="sa_2">Коснитесь значка меню (три полоски) в правом нижнем углу.</p>
+            <svg class="sch" viewBox="0 0 320 228" role="img" aria-label="Samsung Internet: справа внизу значок меню, в меню выделены «Добавить страницу в» и «Главный экран»" data-t-aria="a_sam"><use href="#sc-samsung"/></svg></li>
+          <li><p class="st" data-t="sa_3">Коснитесь <b>«Добавить страницу в»</b>.</p></li>
+          <li><p class="st" data-t="sa_4">Выберите <b>«Главный экран»</b>.</p></li>
+          <li><p class="st" data-t="sa_5">Коснитесь <b>«Добавить»</b>.</p></li>
+        </ol>
+        <div class="tip warn"><p data-t="sa_t"><b>Не нашли такой пункт?</b> Откройте страницу в Chrome и пройдите шаги на вкладке Chrome.</p></div>
+        <div class="done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.500 19 7"/></svg><p data-t="sa_ok">Получилось, если на главном экране появился значок Radar.</p></div>
+      </div>
+
+      <div role="tabpanel" id="pn-and-app" aria-labelledby="tab-and-app" hidden>
+        <p class="pn-intro" data-t="aa_intro">Окно внутри Telegram, Instagram или другого приложения не умеет ставить значок. Сначала откройте страницу в Chrome.</p>
+        <ol class="steps">
+          <li><p class="st" data-t="aa_1">Коснитесь значка <b>«⋮»</b> в окне мессенджера.</p>
+            <svg class="sch" viewBox="0 0 320 178" role="img" aria-label="Окно внутри мессенджера: справа вверху три вертикальные точки, в меню выделен пункт «Открыть в Chrome»" data-t-aria="a_appand"><use href="#sc-appand"/></svg></li>
+          <li><p class="st" data-t="aa_2">Выберите <b>«Открыть в Chrome»</b>. В некоторых приложениях пункт называется «Открыть в браузере».</p></li>
+          <li><p class="st" data-t="aa_3">Дальше действуйте по вкладке Chrome.</p></li>
+        </ol>
+        <div class="tip"><p data-t="aa_t"><b>Нет такого пункта?</b> Скопируйте ссылку из чата, откройте Chrome и вставьте её в адресную строку.</p></div>
+      </div>
+    </div>
+
+    <p class="gen" data-t="i_gen">Подписи кнопок даны для телефона с русским языком. Если язык другой, ищите по значку. После установки дашборд может попросить код доступа ещё раз: введите тот же.</p>
+  </div>
+</section>
+
+<!-- ═══ 02 ПЕРВЫЙ ВХОД ═══ -->
+<section class="sec" id="start" aria-labelledby="h-start">
+  <header>
+    <span class="no">02</span>
+    <h2 id="h-start" data-t="st_h">Первый вход</h2>
+    <p class="why" data-t="st_why">Код, язык и тема: три настройки, после которых дашборд выглядит так, как вам удобно.</p>
+  </header>
+  <ol class="steps">
+    <li><p class="st" data-t="st_1">Откройте ссылку на дашборд, которую прислал менеджер. Адрес выглядит так: <code>dash.example.kz/d/ваш-проект</code></p></li>
+    <li><p class="st" data-t="st_2">Введите <b>код доступа</b> и коснитесь <b>«Войти»</b>. Код присылает ваш менеджер. Кнопка «Показать» открывает введённые символы. После входа дашборд помнит вас 30 дней на этом устройстве.</p></li>
+    <li><p class="st" data-t="st_3">Выберите язык: коснитесь значка настроек (два ползунка) вверху справа, затем <b>«Русский»</b> или <b>«Қазақша»</b>. На компьютере язык и тема стоят в меню слева.</p></li>
+    <li><p class="st" data-t="st_4">Выберите тему: <b>«Светлая»</b>, <b>«Тёмная»</b> или <b>«Как в телефоне»</b>. Это те же настройки.</p></li>
+    <li><p class="st" data-t="st_5">Пройдите тур: при первом входе дашборд покажет пять коротких подсказок. Позже его можно открыть снова: <b>«Как пользоваться дашбордом»</b> в настройках.</p></li>
+  </ol>
+  <div class="shot">
+    <div class="frame"><img src="/help/img/settings.webp" width="390" height="844" loading="lazy" decoding="async" alt="Окно настроек дашборда на телефоне: язык, пункты «Как пользоваться дашбордом», «Центр знаний», «Установить на телефон» и выбор темы, отмечены цифрами от 1 до 5" data-t-alt="alt_settings"></div>
+    <ol class="mk">
+      <li><span data-t="m_set1"><b>Язык.</b> «Русский» или «Қазақша».</span></li>
+      <li><span data-t="m_set2"><b>Как пользоваться дашбордом.</b> Тур из пяти шагов, его можно пройти снова.</span></li>
+      <li><span data-t="m_set3"><b>Центр знаний.</b> Эта страница.</span></li>
+      <li><span data-t="m_set4"><b>Установить на телефон.</b> Открывает инструкцию по установке из начала страницы.</span></li>
+      <li><span data-t="m_set5"><b>Тема.</b> Светлая, тёмная или как на телефоне.</span></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ═══ 03 ОБЗОР ═══ -->
+<section class="sec" id="overview" aria-labelledby="h-overview">
+  <header>
+    <span class="no">03</span>
+    <h2 id="h-overview" data-t="ov_h">Обзор: что на первом экране</h2>
+    <p class="why" data-t="ov_why">Обзор отвечает на один вопрос: окупилась ли реклама за период. Читайте его сверху вниз, как воронку: от потраченных денег до выручки.</p>
+  </header>
+  <h3 data-t="ov_h1">Что вверху страницы</h3>
+  <div class="shot">
+    <div class="frame"><img src="/help/img/home-top.webp" width="390" height="294" loading="lazy" decoding="async" alt="Верх экрана «Обзор» на телефоне: кнопки периода, филиал, валюта, кнопка «Фильтры» и значок настроек, отмечены цифрами от 1 до 5" data-t-alt="alt_top"></div>
+    <ol class="mk">
+      <li><span data-t="m_top1"><b>Период.</b> «Сегодня», «Вчера», «7 дней», «30 дней», «Текущий месяц». Список листается вбок. Цифры на всей странице меняются сразу.</span></li>
+      <li><span data-t="m_top2"><b>Филиал.</b> Есть у салона с несколькими филиалами.</span></li>
+      <li><span data-t="m_top3"><b>Валюта.</b> Тенге или доллары.</span></li>
+      <li><span data-t="m_top4"><b>Фильтры.</b> Свой период, кампания, источник и кнопка «Обновить».</span></li>
+      <li><span data-t="m_top5"><b>Настройки.</b> Язык, тема, этот Центр знаний.</span></li>
+    </ol>
+  </div>
+  <h3 data-t="ov_h2">Воронка рекламы</h3>
+  <p data-t="ov_p1">Синий блок показывает путь клиента. У салона: <b>Обращения → Записались → Пришли → Выручка</b>. У бизнеса с CRM: <b>Заявки → Квалы (подходящие заявки) → Продажи → Выручка</b>. Между шагами стоит процент: какая доля дошла до следующего.</p>
+  <div class="shot">
+    <div class="frame"><img src="/help/img/home-funnel.webp" width="390" height="946" data-kk-height="982" loading="lazy" decoding="async" alt="Блок «Воронка рекламы» на телефоне: итог одной фразой, расход, шаги воронки с процентами, выручка и окупаемость, отмечены цифрами от 1 до 5" data-t-alt="alt_funnel"></div>
+    <ol class="mk">
+      <li><span data-t="m_fun1"><b>Итог одной фразой.</b> Сколько обращений, записей и выручки дала реклама за период и сколько выручки приходится на каждый тенге рекламы.</span></li>
+      <li><span data-t="m_fun2"><b>Расход.</b> Сколько вы потратили на рекламу.</span></li>
+      <li><span data-t="m_fun3"><b>Процент между шагами.</b> Какая доля дошла до следующего шага. Если он ниже обычного, ищите проблему именно здесь.</span></li>
+      <li><span data-t="m_fun4"><b>Выручка.</b> Деньги от клиентов, пришедших с рекламы.</span></li>
+      <li><span data-t="m_fun5"><b>Окупаемость (ROMI).</b> Сколько тенге выручки пришлось на каждый тенге рекламы. Это выручка, а не прибыль: ваши расходы на материалы, зарплаты и аренду сюда не входят.</span></li>
+    </ol>
+  </div>
+  <h3 data-t="ov_h3">Бизнес с CRM</h3>
+  <p data-t="ov_p2">У тех, кто ведёт клиентов в Bitrix24 или amoCRM, блок устроен так же. Шаги берутся из вашей CRM, поэтому названия этапов могут отличаться.</p>
+  <div class="shot">
+    <div class="frame"><img src="/help/img/crm-funnel.webp" width="390" height="906" loading="lazy" decoding="async" alt="Блок «Воронка рекламы» для бизнеса с CRM: итог фразой, расход, заявки, этапы, выручка и окупаемость, отмечены цифрами от 1 до 5" data-t-alt="alt_crm"></div>
+    <ol class="mk">
+      <li><span data-t="m_crm1"><b>Итог одной фразой.</b> Заявки, сделки и выручка за период.</span></li>
+      <li><span data-t="m_crm2"><b>Расход.</b> Траты на рекламу.</span></li>
+      <li><span data-t="m_crm3"><b>Заявки.</b> Сделки, которые реклама привела в CRM.</span></li>
+      <li><span data-t="m_crm4"><b>Выручка.</b> Сумма продаж.</span></li>
+      <li><span data-t="m_crm5"><b>Окупаемость.</b> Пока продажи не закрыты, здесь прочерк: это не убыток.</span></li>
+    </ol>
+  </div>
+  <h3 data-t="ov_h4">Ниже воронки</h3>
+  <p data-t="ov_p3">«Рекомендации» подсказывают, что проверить в первую очередь, что окупается и кто ещё не пришёл. «Итоги недели» и графики «По дням» показывают, как идут дела день за днём: нажмите на день, чтобы увидеть цифры.</p>
+  <div class="shot wide desk">
+    <div class="frame"><img src="/help/img/home-desktop.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Экран «Обзор» на компьютере: меню слева, период сверху, воронка рекламы и рекомендации, отмечены цифрами от 1 до 5" data-t-alt="alt_desk"></div>
+    <p class="shot-cap" data-t="cap_desk">На компьютере то же самое, только меню слева</p>
+    <ol class="mk">
+      <li><span data-t="m_desk1"><b>Меню разделов.</b> Обзор, Кампании, Продажи, Креативы, Прогнозы, Пиксель, Сверка.</span></li>
+      <li><span data-t="m_desk2"><b>Период.</b> Те же кнопки, что на телефоне.</span></li>
+      <li><span data-t="m_desk3"><b>Воронка и окупаемость.</b></span></li>
+      <li><span data-t="m_desk4"><b>Язык и тема.</b> В меню слева.</span></li>
+      <li><span data-t="m_desk5"><b>Центр знаний.</b> Ссылка внизу меню.</span></li>
+    </ol>
+  </div>
+  <div class="tip"><p data-t="ov_nav"><b>На телефоне</b> внизу пять пунктов: Обзор, Кампании, Продажи, Прогнозы и «Ещё». В «Ещё» лежат Креативы, Пиксель и Сверка.</p></div>
+</section>
+
+<!-- ═══ 04 МЕТРИКИ ═══ -->
+<section class="sec" id="metrics" aria-labelledby="h-metrics">
+  <header>
+    <span class="no">04</span>
+    <h2 id="h-metrics" data-t="mx_h">Что значит каждая цифра</h2>
+    <p class="why" data-t="mx_why">Для салона и для бизнеса с CRM слова разные, потому что клиент проходит разный путь. Выберите свой вариант.</p>
+  </header>
+  <div class="tabs2" role="tablist" aria-label="Тип бизнеса" data-t-aria="a_mxt" id="tl-mx">
+    <button type="button" role="tab" id="tab-mx-salon" aria-selected="true" aria-controls="pn-mx-salon" data-t="mx_t1">Салон (Altegio)</button>
+    <button type="button" role="tab" id="tab-mx-crm" aria-selected="false" aria-controls="pn-mx-crm" tabindex="-1" data-t="mx_t2">CRM (Bitrix24, amoCRM)</button>
+  </div>
+
+  <div role="tabpanel" id="pn-mx-salon" aria-labelledby="tab-mx-salon">
+    <dl class="mx">
+      <div class="m"><dt data-t="s_spend_n">Траты</dt><dd><p data-t="s_spend">Сколько потрачено на рекламу за период. В тенге или в долларах: переключатель рядом с периодом.</p><span class="tag" data-t="w_oc">Обзор, Кампании</span></dd></div>
+      <div class="m"><dt data-t="s_req_n">Обращения</dt><dd><p data-t="s_req">Переписки в WhatsApp, начатые с рекламы. Считаем по дате первого сообщения, повторное обращение того же человека не добавляет.</p><span class="tag" data-t="w_oc">Обзор, Кампании</span></dd></div>
+      <div class="m"><dt data-t="s_cpl_n">Цена обращения</dt><dd><p data-t="s_cpl">Траты ÷ Обращения. Считаем только по рекламе с известным расходом.</p><span class="tag" data-t="w_oc">Обзор, Кампании</span></dd></div>
+      <div class="m"><dt data-t="s_book_n">Записались</dt><dd><p data-t="s_book">Из обращений периода: записались в Altegio, даже если потом отменили. Запись постоянного клиента попадает в день его первого обращения, а не в день записи.</p><span class="tag" data-t="w_oc">Обзор, Кампании</span></dd></div>
+      <div class="m"><dt data-t="s_br_n">% записи</dt><dd><p data-t="s_br">Записались ÷ Обращения.</p><span class="tag" data-t="w_c">Кампании</span></dd></div>
+      <div class="m"><dt data-t="s_cpb_n">Цена записи</dt><dd><p data-t="s_cpb">Траты ÷ Записались, по рекламе с известным расходом.</p><span class="tag" data-t="w_oc">Обзор, Кампании</span></dd></div>
+      <div class="m"><dt data-t="s_came_n">Пришли</dt><dd><p data-t="s_came">Из обращений периода: пришли на сеанс хотя бы раз. Визит должен быть отмечен в Altegio.</p><span class="tag" data-t="w_oc">Обзор, Кампании</span></dd></div>
+      <div class="m"><dt data-t="s_sr_n">% дошедших</dt><dd><p data-t="s_sr">Пришли ÷ Записались.</p><span class="tag" data-t="w_c">Кампании</span></dd></div>
+      <div class="m"><dt data-t="s_cpc_n">Цена клиента</dt><dd><p data-t="s_cpc">Траты ÷ Пришли, по рекламе с известным расходом.</p><span class="tag" data-t="w_c">Кампании</span></dd></div>
+      <div class="m"><dt data-t="s_st_n">Ждут визита, Не пришли, Отменили</dt><dd><p data-t="s_st">Ждут визита: записаны, визит ещё не отмечен в Altegio. Не пришли: записались, но не пришли. Отменили: отменили запись и других записей нет.</p><span class="tag" data-t="w_c">Кампании</span></dd></div>
+      <div class="m"><dt data-t="s_vis_n">Визиты и Средний чек</dt><dd><p data-t="s_vis">Визиты: все оплаченные визиты этих клиентов после обращения, включая повторные. Средний чек = Выручка ÷ Визиты.</p><span class="tag" data-t="w_col">Кампании, «Колонки»</span></dd></div>
+      <div class="m"><dt data-t="s_rev_n">Выручка</dt><dd><p data-t="s_rev">Сумма всех оплаченных визитов этих клиентов после обращения.</p><span class="tag" data-t="w_oc">Обзор, Кампании</span></dd></div>
+      <div class="m"><dt data-t="s_roi_n">Окупаемость</dt><dd><p data-t="s_roi">«С 1 ₸ рекламы: N ₸ выручки», где N = Выручка ÷ Траты. В таблицах она же ROMI = (Выручка − Траты) ÷ Траты: +154% значит, что 1 ₸ принёс 2,54 ₸. Это выручка, а не прибыль. Со временем растёт, потому что повторные визиты тоже идут в выручку. Пока записей нет, пишем «недостаточно данных».</p><span class="tag" data-t="w_oc">Обзор, Кампании</span></dd></div>
+    </dl>
+  </div>
+
+  <div role="tabpanel" id="pn-mx-crm" aria-labelledby="tab-mx-crm" hidden>
+    <dl class="mx">
+      <div class="m"><dt data-t="c_spend_n">Траты</dt><dd><p data-t="c_spend">Сколько потрачено на рекламу за период.</p><span class="tag" data-t="w_oc">Обзор, Кампании</span></dd></div>
+      <div class="m"><dt data-t="c_req_n">Заявки</dt><dd><p data-t="c_req">Сколько сделок реально попало в CRM за период. Считаем по дате прихода заявки. Это факт из CRM, а не счётчик Facebook.</p><span class="tag" data-t="w_oc">Обзор, Кампании</span></dd></div>
+      <div class="m"><dt data-t="c_cpl_n">Цена заявки</dt><dd><p data-t="c_cpl">Траты ÷ Заявки по рекламе с известным расходом. Заявки без расхода (объявление из недоступного кабинета, «без метки», органика) в цену не входят, иначе она занижается в разы.</p><span class="tag" data-t="w_oc">Обзор, Кампании</span></dd></div>
+      <div class="m"><dt data-t="c_qual_n">Квалы (подходящие заявки)</dt><dd><p data-t="c_qual">Заявки, которые дошли до выбранного в настройках этапа квалификации и дальше по воронке. Дошла хотя бы раз, значит квал, даже если сделку потом закрыли отказом.</p><span class="tag" data-t="w_oc">Обзор, Кампании</span></dd></div>
+      <div class="m"><dt data-t="c_qr_n">% квала</dt><dd><p data-t="c_qr">Квалы ÷ обработанные заявки (квалы + не квалы). Заявки «В работе» в расчёт не идут: свежая заявка, которую ещё не взяли, не должна занижать процент.</p><span class="tag" data-t="w_c">Кампании</span></dd></div>
+      <div class="m"><dt data-t="c_nq_n">Не квал и В работе</dt><dd><p data-t="c_nq">Не квал: заявку обработали, но до квала она не дошла. В работе: её ещё не оценили. Причины отказов смотрите на «Обзоре», в блоке «Причины отказа».</p><span class="tag" data-t="w_oc">Обзор, Кампании</span></dd></div>
+      <div class="m"><dt data-t="c_lr_n">Провал %</dt><dd><p data-t="c_lr">Провалено ÷ все заявки за период. Знаменатель здесь все заявки, поэтому цифра не равна 100% − % квала.</p><span class="tag" data-t="w_c">Кампании</span></dd></div>
+      <div class="m"><dt data-t="c_cpq_n">Цена квала</dt><dd><p data-t="c_cpq">Траты ÷ Квалы по рекламе с известным расходом.</p><span class="tag" data-t="w_oc">Обзор, Кампании</span></dd></div>
+      <div class="m"><dt data-t="c_sale_n">Продажи</dt><dd><p data-t="c_sale">Сделки, дошедшие до этапа продажи. В Bitrix24 считаем по дате прихода заявки, в amoCRM по дате закрытия сделки.</p><span class="tag" data-t="w_oc">Обзор, Кампании</span></dd></div>
+      <div class="m"><dt data-t="c_cps_n">Цена продажи</dt><dd><p data-t="c_cps">Траты ÷ Продажи по рекламе с известным расходом.</p><span class="tag" data-t="w_c">Кампании</span></dd></div>
+      <div class="m"><dt data-t="c_rev_n">Выручка</dt><dd><p data-t="c_rev">Сумма продаж.</p><span class="tag" data-t="w_oc">Обзор, Кампании</span></dd></div>
+      <div class="m"><dt data-t="c_roi_n">Окупаемость</dt><dd><p data-t="c_roi">«С 1 ₸ рекламы: N ₸ выручки», где N = Выручка ÷ Траты. Прочерк значит, что продажи ещё не закрыты, а не «убыток 100%». Это выручка, а не прибыль.</p><span class="tag" data-t="w_oc">Обзор, Кампании</span></dd></div>
+      <div class="m"><dt data-t="c_all_n">Сделки в CRM</dt><dd><p data-t="c_all">Все сделки вашей CRM за период, а не только с рекламы. Поэтому на странице «Сверка» их больше, чем заявок на «Обзоре».</p><span class="tag" data-t="w_r">Сверка</span></dd></div>
+      <div class="m"><dt data-t="c_stg_n">Этапы воронки</dt><dd><p data-t="c_stg">Колонки по этапам вашей CRM. Число показывает, сколько сделок дошло до этапа, а не сколько стоит на нём сейчас.</p><span class="tag" data-t="w_col">Кампании, «Колонки»</span></dd></div>
+    </dl>
+  </div>
+
+  <h3 data-t="ad_h">Реклама Meta (для всех)</h3>
+  <dl class="mx">
+    <div class="m"><dt data-t="a_imp_n">Показы, Клики, CTR</dt><dd><p data-t="a_imp">Показы: сколько раз показали объявление. Клики: сколько раз на него нажали. CTR = Клики ÷ Показы: насколько объявление цепляет.</p><span class="tag" data-t="w_ads">Кампании, вид «Реклама»</span></dd></div>
+    <div class="m"><dt data-t="a_cpc_n">CPC и CPM</dt><dd><p data-t="a_cpc">CPC: цена клика = Траты ÷ Клики. CPM: цена 1000 показов = Траты ÷ Показы × 1000.</p><span class="tag" data-t="w_ads">Кампании, вид «Реклама»</span></dd></div>
+    <div class="m"><dt data-t="a_hook_n">Hook и Досмотр</dt><dd><p data-t="a_hook">Для видео. Hook = Запуски видео ÷ Показы: доля тех, кто начал смотреть. Досмотр = досмотрели до конца ÷ начали смотреть.</p><span class="tag" data-t="w_col">Кампании, «Колонки»</span></dd></div>
+  </dl>
+  <p class="cmp" data-t="mx_cmp"><b>Почему цифры не совпадают с рекламным кабинетом Meta.</b> Meta считает свои действия: все переписки и лиды по своему счётчику. Дашборд считает то, что дошло до вашей CRM или Altegio, и каждого человека один раз.</p>
+</section>
+
+<!-- ═══ 05 КАМПАНИИ ═══ -->
+<section class="sec" id="campaigns" aria-labelledby="h-campaigns">
+  <header>
+    <span class="no">05</span>
+    <h2 id="h-campaigns" data-t="cp_h">Кампании, группы и объявления</h2>
+    <p class="why" data-t="cp_why">Страница показывает, какая реклама окупается, а какая тратит деньги без результата.</p>
+  </header>
+  <p data-t="cp_p1">Реклама в Meta устроена в три уровня: <b>кампания</b> задаёт цель, <b>группа</b> задаёт аудиторию, <b>объявление</b> это то, что видит человек: картинка или видео с текстом. Цифры считаются на каждом уровне.</p>
+  <div class="shot">
+    <div class="frame"><img src="/help/img/camps-list.webp" width="390" height="1129" loading="lazy" decoding="async" alt="Страница «Кампании» на телефоне: карточки выводов, переключатель сортировки, строка «Итого» и карточка кампании с кнопкой «Карточка», отмечены цифрами от 1 до 5" data-t-alt="alt_camps"></div>
+    <ol class="mk">
+      <li><span data-t="m_cp1"><b>Выводы.</b> Лучшая окупаемость, кампания, которая тратит без записей, самая дорогая заявка. Нажмите на карточку: в таблице останутся только эти кампании. Нажмите ещё раз, чтобы вернуть все.</span></li>
+      <li><span data-t="m_cp2"><b>Сортировка.</b> По тратам, окупаемости и другим цифрам.</span></li>
+      <li><span data-t="m_cp3"><b>Итого.</b> Сумма по всем кампаниям из списка.</span></li>
+      <li><span data-t="m_cp4"><b>Кампания.</b> Расход, выручка, окупаемость и путь клиента по шагам. На компьютере нажмите на название: раскроются группы и объявления.</span></li>
+      <li><span data-t="m_cp5"><b>Карточка.</b> Открывает окно с подробностями кампании.</span></li>
+    </ol>
+  </div>
+  <p data-t="cp_p2">Над таблицей можно переключить вид: <b>«Окупаемость»</b> (деньги), <b>«Воронка»</b> (путь заявки по шагам) и <b>«Реклама»</b> (показы, клики, CTR).</p>
+  <h3 data-t="cp_h2">Карточка кампании</h3>
+  <div class="shot">
+    <div class="frame"><img src="/help/img/camps-card.webp" width="390" height="844" loading="lazy" decoding="async" alt="Карточка кампании на телефоне: вердикт об окупаемости, блоки «Деньги», «Воронка кампании» и «Объявления», отмечены цифрами от 1 до 4" data-t-alt="alt_card"></div>
+    <ol class="mk">
+      <li><span data-t="m_cd1"><b>Вердикт.</b> «Кампания окупилась» или «Кампания не окупилась» и сколько денег вернулось с каждого тенге, вложенного в рекламу.</span></li>
+      <li><span data-t="m_cd2"><b>Деньги.</b> Расход, выручка, ROMI.</span></li>
+      <li><span data-t="m_cd3"><b>Воронка кампании.</b> Сколько человек дошло до каждого шага и сколько стоил каждый.</span></li>
+      <li><span data-t="m_cd4"><b>Объявления.</b> Какие именно объявления дали результат. Нажмите на картинку: откроется превью.</span></li>
+    </ol>
+  </div>
+  <h3 data-t="cp_h3">Креативы</h3>
+  <p data-t="cp_p3">Страница «Креативы» (на телефоне: «Ещё → Креативы») собирает объявления с картинками и видео. Их можно упорядочить по окупаемости, по расходу или по числу заявок. Так видно, какая картинка работает лучше. Нажмите на миниатюру: откроется превью объявления.</p>
+</section>
+
+<!-- ═══ 06 ПРОДАЖИ ═══ -->
+<section class="sec" id="sales" aria-labelledby="h-sales">
+  <header>
+    <span class="no">06</span>
+    <h2 id="h-sales" data-t="sl_h">Продажи: скорость ответа и качество переписок</h2>
+    <p class="why" data-t="sl_why">Реклама приводит человека в переписку, а дальше деньги решает ответ менеджера. Этот раздел показывает, как быстро и как хорошо отвечают.</p>
+  </header>
+  <h3 data-t="sl_h1">Скорость первого ответа</h3>
+  <p data-t="sl_p1">Чем быстрее первый ответ, тем чаще клиент доходит до визита. Дашборд делит переписки на группы по времени ответа и показывает, какая доля в каждой дошла до результата.</p>
+  <div class="shot">
+    <div class="frame"><img src="/help/img/sales-speed.webp" width="390" height="812" data-kk-height="854" loading="lazy" decoding="async" alt="Раздел «Продажи» на телефоне: переключатель «Рабочие часы» и «Календарные», итоговая фраза и строки с группами по скорости ответа, отмечены цифрами от 1 до 4" data-t-alt="alt_speed"></div>
+    <ol class="mk">
+      <li><span data-t="m_sl1"><b>Часы.</b> «Рабочие часы» не считают ночь: время ответа отсчитывается с начала рабочего дня. «Календарные» считают все 24 часа.</span></li>
+      <li><span data-t="m_sl2"><b>Итог одной фразой.</b> Какая доля клиентов дошла до визита, если ответили за 5 минут, и какая, если ответили позже часа.</span></li>
+      <li><span data-t="m_sl3"><b>Группа «До 5 мин».</b> Справа: доля дошедших и сколько переписок в группе. Нажмите на строку, чтобы открыть сами переписки.</span></li>
+      <li><span data-t="m_sl4"><b>«Без ответа».</b> Клиент написал, менеджер не ответил. «Мало данных» значит, что переписок в группе слишком мало для вывода.</span></li>
+    </ol>
+  </div>
+  <p data-t="sl_p2">Ниже: «Скорость первого ответа» (медиана, доля без ответа и ответов дольше 15 минут и часа), «Требуют внимания» (клиент ждёт или не получил ответ) и «Качество переписок» с метками «Нет ответа», «Клиент ждёт», «Нет повторного касания», «Заглохла без результата».</p>
+  <h3 data-t="sl_h2">Качество по оценке нейросети</h3>
+  <p data-t="sl_p3">Нейросеть читает текст переписки и оценивает работу менеджера. Номера телефонов ей не передаются. Оценка это ориентир, а не приговор: откройте переписку и проверьте сами.</p>
+  <div class="shot">
+    <div class="frame"><img src="/help/img/sales-quality.webp" width="390" height="838" loading="lazy" decoding="async" alt="Блок «Качество переписок по оценке нейросети»: сколько переписок оценено, средний балл из десяти, баллы по критериям и причины, отмечены цифрами от 1 до 4" data-t-alt="alt_quality"></div>
+    <ol class="mk">
+      <li><span data-t="m_q1"><b>Охват.</b> «Оценено N из M»: сколько переписок за период нейросеть успела разобрать.</span></li>
+      <li><span data-t="m_q2"><b>Средний балл.</b> Из десяти.</span></li>
+      <li><span data-t="m_q3"><b>Критерии.</b> По каждому балл от 0 до 2: нет, частично, да. Например, «Ответ по сути», «Выяснили потребность», «Предложили следующий шаг».</span></li>
+      <li><span data-t="m_q4"><b>Почему не записались.</b> Главные причины потерь: нет ответа, цена, время и другие.</span></li>
+    </ol>
+  </div>
+  <p data-t="sl_p4">Дальше в блоке «Ошибки менеджеров» (только явные: грубость, неверная информация, невыполненное обещание), «Совет по итогам дня» и «Худшие переписки»: с них удобно начинать разбор.</p>
+</section>
+
+<!-- ═══ 07 ПРОГНОЗ ═══ -->
+<section class="sec" id="forecast" aria-labelledby="h-forecast">
+  <header>
+    <span class="no">07</span>
+    <h2 id="h-forecast" data-t="fc_h">Прогноз: как он посчитан</h2>
+    <p class="why" data-t="fc_why">Прогноз отвечает, сколько записей и выручки будет к концу месяца, если темп не изменится. Цифру считает формула по вашим данным: ни человек, ни нейросеть её не ставят.</p>
+  </header>
+  <div class="formula"><span data-t="fc_f">Прогноз = факт + темп × оставшиеся дни</span><small data-t="fc_fs">Факт за месяц до вчерашнего дня плюс то, что успеет набраться по текущему темпу.</small></div>
+  <ol class="calc-list">
+    <li><span data-t="fc_1"><b>Факт.</b> Сколько записей (у бизнеса с CRM: квалов) набрано с начала месяца по вчерашний день.</span></li>
+    <li><span data-t="fc_2"><b>Темп по дням недели.</b> Сколько записей в среднем бывает в понедельник, во вторник и так далее, за последние 4 недели. Суббота с её загрузкой считается по субботам. Пока данных меньше двух недель, берём простое среднее за день.</span></li>
+    <li><span data-t="fc_3"><b>Оставшиеся дни.</b> Сколько дней до конца месяца, считая сегодняшний.</span></li>
+    <li><span data-t="fc_4"><b>Диапазон</b> в скобках показывает, насколько дни отклонялись от своего обычного уровня: чем сильнее, тем шире диапазон. Нижняя граница не ниже факта.</span></li>
+    <li><span data-t="fc_5"><b>Выручка</b> = прогноз записей × средний чек. Средний чек: выручка факта ÷ записи факта.</span></li>
+  </ol>
+  <p data-t="fc_ex"><b>Пример.</b> Набрано 30 записей. До конца месяца 9 дней, из них 2 субботы по 3 записи и 7 других дней по 1 записи: 30 + 2 × 3 + 7 × 1 ≈ 43 записи.</p>
+  <div class="shot">
+    <div class="frame"><img src="/help/img/fc.webp" width="390" height="790" data-kk-height="826" loading="lazy" decoding="async" alt="Раздел «Прогнозы» на телефоне: прогноз до конца месяца, значок точности, записи и выручка с диапазоном, раскрытый блок «Как посчитан прогноз», отмечены цифрами от 1 до 5" data-t-alt="alt_fc"></div>
+    <ol class="mk">
+      <li><span data-t="m_fc1"><b>Дата.</b> До какого дня считаем: до конца текущего месяца.</span></li>
+      <li><span data-t="m_fc2"><b>Точность.</b> «Точность низкая» стоит, пока в факте меньше 30 записей или темп посчитан меньше чем за 7 дней. Со временем она растёт.</span></li>
+      <li><span data-t="m_fc3"><b>Записи и выручка.</b> Число, диапазон в скобках и полоска: сплошная часть это факт, штриховая прогноз.</span></li>
+      <li><span data-t="m_fc4"><b>Основа.</b> За какие дни взят темп и с какой даты есть данные.</span></li>
+      <li><span data-t="m_fc5"><b>Как посчитан прогноз.</b> Раскройте блок, там все числа формулы.</span></li>
+    </ol>
+  </div>
+  <div class="tip"><p data-t="fc_soon"><b>Как прогноз сбывался.</b> В блоке «Как посчитан прогноз» есть строка проверки: какой прогноз формула дала бы 15-го числа прошлого месяца и сколько вышло на самом деле. Строка появляется, когда в дашборде есть полный прошлый месяц.</p></div>
+</section>
+
+<!-- ═══ 08 ПИКСЕЛЬ ═══ -->
+<section class="sec" id="pixel" aria-labelledby="h-pixel">
+  <header>
+    <span class="no">08</span>
+    <h2 id="h-pixel" data-t="px_h">Пиксель: что уходит в Meta</h2>
+    <p class="why" data-t="px_why">Дашборд сам сообщает Meta, какие клиенты записались и пришли. Так реклама учится находить похожих людей. Пиксель подключает ваш менеджер.</p>
+  </header>
+  <div class="shot">
+    <div class="frame"><img src="/help/img/pixel.webp" width="390" height="611" data-kk-height="627" loading="lazy" decoding="async" alt="Раздел «Пиксель»: статус «Подключён», правило подсчёта, таблица отправленных событий за период и список того, что передаём в Meta, отмечены цифрами от 1 до 4" data-t-alt="alt_pixel"></div>
+    <ol class="mk">
+      <li><span data-t="m_px1"><b>Статус.</b> «Подключён» или «Не подключён» и последние цифры идентификатора пикселя.</span></li>
+      <li><span data-t="m_px1b"><b>Правило подсчёта.</b> Дашборд считает события по дню отправки: одна запись даёт одно событие, и уходят только записи из рекламных переписок.</span></li>
+      <li><span data-t="m_px2"><b>События.</b> Что и когда отправляем и сколько отправлено за период. У салона: «Запись» и «Визит». У бизнеса с CRM: «Квал», «Сделка» и этапы воронки.</span></li>
+      <li><span data-t="m_px3"><b>Что передаём.</b> Название и время события, телефон в зашифрованном виде (SHA-256), идентификатор клика по рекламе в WhatsApp, идентификатор события и сумму с валютой у покупки. События уходят сами, примерно раз в 10 минут.</span></li>
+    </ol>
+  </div>
+  <h3 data-t="px_h2">Почему события не равны воронке</h3>
+  <p data-t="px_p1">Число событий в пикселе обычно отличается от цифр воронки. Это не ошибка, у цифр разные правила:</p>
+  <ul class="pl">
+    <li data-t="px_l1"><b>День отправки.</b> Воронка считает по дню обращения, пиксель по дню, когда событие отправлено. Человек написал 20 октября, записался 22-го: в воронке он в 20 октября, а событие «Запись» уйдёт в Meta 22-го.</li>
+    <li data-t="px_l2"><b>Одна запись, одно событие.</b> Повторно ту же запись мы не отправляем, чтобы Meta не посчитала её дважды.</li>
+    <li data-t="px_l3"><b>Только рекламные переписки.</b> В Meta уходят люди, которые пришли по рекламе. Клиенты, которые написали сами, без клика по объявлению, в пиксель не попадают.</li>
+  </ul>
+</section>
+
+<!-- ═══ 09 СВЕРКА ═══ -->
+<section class="sec" id="recon" aria-labelledby="h-recon">
+  <header>
+    <span class="no">09</span>
+    <h2 id="h-recon" data-t="rc_h">Сверка: откуда остальные записи</h2>
+    <p class="why" data-t="rc_why">В Altegio или CRM записей и сделок больше, чем в воронке на «Обзоре». Сверка показывает, откуда разница: не вся запись пришла с рекламы.</p>
+  </header>
+  <div class="shot">
+    <div class="frame"><img src="/help/img/recon.webp" width="390" height="447" loading="lazy" decoding="async" alt="Раздел «Сверка с Altegio»: число записей за период, цветная полоса и четыре строки с источниками, отмечены цифрами от 1 до 4" data-t-alt="alt_recon"></div>
+    <ol class="mk">
+      <li><span data-t="m_rc1"><b>Всего.</b> Сколько записей создано в Altegio за период.</span></li>
+      <li><span data-t="m_rc2"><b>Полоса.</b> Те же записи, разделённые по источникам. Цвет у каждой строки свой.</span></li>
+      <li><span data-t="m_rc3"><b>От новых рекламных обращений.</b> Именно эти записи попадают в «Записались» на Обзоре.</span></li>
+      <li><span data-t="m_rc4"><b>Остальные источники.</b> Клиенты, пришедшие с рекламы раньше, написавшие сами без рекламы, и записи без переписки в WhatsApp.</span></li>
+    </ol>
+  </div>
+  <p data-t="rc_crm"><b>У бизнеса с CRM</b> страница называется «Сверка с CRM». Там все сделки CRM за период, не только с рекламы: «Сделки в CRM», квалы, продажи и выручка, разбивка по воронкам и причины отказа.</p>
+</section>
+
+<!-- ═══ 10 ФИЛЬТРЫ ═══ -->
+<section class="sec" id="filters" aria-labelledby="h-filters">
+  <header>
+    <span class="no">10</span>
+    <h2 id="h-filters" data-t="fl_h">Период, календарь, филиал, валюта</h2>
+    <p class="why" data-t="fl_why">Фильтры меняют цифры на всей странице сразу. Перед тем как сравнивать цифры, проверьте период и филиал.</p>
+  </header>
+  <ol class="steps">
+    <li><p class="st" data-t="fl_1">Быстрый период: коснитесь <b>«Сегодня»</b>, <b>«Вчера»</b>, <b>«7 дней»</b>, <b>«30 дней»</b> или <b>«Текущий месяц»</b>.</p></li>
+    <li><p class="st" data-t="fl_2">Свой период: коснитесь <b>«Фильтры»</b>, затем поля с датами.</p></li>
+    <li><p class="st" data-t="fl_3">В календаре нажмите первый день, затем последний.</p></li>
+    <li><p class="st" data-t="fl_4">Коснитесь <b>«Применить»</b>. Чтобы отменить выбор, коснитесь <b>«Отмена»</b>.</p></li>
+  </ol>
+  <div class="shot">
+    <div class="frame"><img src="/help/img/filters-sheet.webp" width="390" height="844" loading="lazy" decoding="async" alt="Окно «Фильтры» на телефоне: поле с датами, список кампаний, выбор источника и кнопка «Обновить», отмечены цифрами от 1 до 4" data-t-alt="alt_filters"></div>
+    <ol class="mk">
+      <li><span data-t="m_fl1"><b>Период.</b> Поле с датами. Нажмите на него, откроется календарь.</span></li>
+      <li><span data-t="m_fl2"><b>Кампания.</b> Оставьте все или выберите нужные.</span></li>
+      <li><span data-t="m_fl3"><b>Источник.</b> Все, Facebook, TikTok, сайт или WhatsApp.</span></li>
+      <li><span data-t="m_fl4"><b>Обновить.</b> Подтягивает свежие цифры из рекламы с выбранными фильтрами, до полутора минут.</span></li>
+    </ol>
+  </div>
+  <h3 data-t="fl_h2">Филиал и валюта</h3>
+  <p data-t="fl_p1"><b>Филиал.</b> Выбор есть у салона с несколькими филиалами. Обращения и расход общие для всех: WhatsApp один, а филиал становится известен только после записи. Поэтому при выбранном филиале цены и окупаемость не считаются (стоит прочерк), а записи, визиты и выручка показываются по этому филиалу.</p>
+  <p data-t="fl_p2"><b>Валюта.</b> Переключатель «₸ / $» пересчитывает деньги по всей странице.</p>
+  <p data-t="fl_p3"><b>Обновить.</b> Свежие цифры из рекламы подтягивает кнопка «Обновить»: это занимает до полутора минут. Время последней загрузки стоит рядом с периодом: «обновлено 14:26».</p>
+</section>
+
+<!-- ═══ 11 ВОПРОСЫ ═══ -->
+<section class="sec" id="faq" aria-labelledby="h-faq">
+  <header>
+    <span class="no">11</span>
+    <h2 id="h-faq" data-t="fq_h">Частые вопросы</h2>
+  </header>
+  <details class="q"><summary data-t="q1">Почему число переписок у Meta больше, чем «Обращений»?</summary><div><p data-t="a1">Meta считает переписки своим счётчиком, и повторные обращения того же человека за 7 дней идут в него снова. Дашборд считает человека один раз, по дате его первого сообщения.</p></div></details>
+  <details class="q"><summary data-t="q2">Почему окупаемость показывает прочерк или «недостаточно данных»?</summary><div><p data-t="a2">Для расчёта нужно хотя бы две записи (у бизнеса с CRM: два квала). У бизнеса с CRM прочерк ещё значит, что продажи не закрыты. Это не убыток: цифра появится, когда будут деньги.</p></div></details>
+  <details class="q"><summary data-t="q3">Почему цифры за прошлые дни выросли?</summary><div><p data-t="a3">Запись считается в день обращения, а не в день, когда человек записался. Если человек написал 20-го, а записался 23-го, запись добавится к 20-му. Свежие дни дозревают несколько дней.</p></div></details>
+  <details class="q"><summary data-t="q4">Почему сумма по кампаниям не равна итогу?</summary><div><p data-t="a4">В итог входят обращения без метки кампании и клиенты не с рекламы, а в строках кампаний их нет. Цены считаем только по рекламе с известным расходом.</p></div></details>
+  <details class="q"><summary data-t="q5">Как часто обновляются данные?</summary><div><p data-t="a5">Свежие цифры из рекламы подтягивает кнопка «Обновить»: это занимает до полутора минут. Время последней загрузки стоит рядом с периодом. Пиксель отправляет события в Meta сам, примерно раз в 10 минут.</p></div></details>
+  <details class="q"><summary data-t="q6">Что значит жёлтая плашка «WhatsApp не был подключён»?</summary><div><p data-t="a6">Номер подключили к дашборду в указанную дату. До неё переписок нет, поэтому данные за те дни неполные. Ссылка «Показать с …» ставит период с даты подключения.</p></div></details>
+  <details class="q"><summary data-t="q7">После установки значка дашборд снова просит код. Это нормально?</summary><div><p data-t="a7">Да. Значок на экране может хранить вход отдельно от браузера. Введите тот же код доступа: его присылает менеджер.</p></div></details>
+  <details class="q"><summary data-t="q8">Цифры не сходятся с моей CRM или Altegio. Что делать?</summary><div><p data-t="a8">Напишите своему менеджеру в Radar и приложите скриншот с периодом. Сначала загляните в «Сверку»: часть разницы объясняется записями не с рекламы.</p></div></details>
+
+  <div class="endnote"><p data-t="end">Не нашли ответ? Напишите своему менеджеру в Radar.</p></div>
+</section>
+
+    </main>
+  </div>
+</div>
+
+<button type="button" class="up" id="up" hidden aria-label="Наверх" data-t-aria="a_up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 11.500 12 5.500 18 11.500"/></svg></button>
+
+<script type="application/json" id="kk-dict">{
+"skip": "Мазмұнға өту",
+"back": "Дашбордқа оралу",
+"h1": "Білім орталығы",
+"lead": "Дашбордты телефонға қалай орнату керек, не қайда тұр және әр сан нені білдіреді.",
+"toc_btn": "Бөлімдер",
+"t_install": "Телефонға орнату",
+"t_start": "Алғашқы кіру",
+"t_overview": "Шолу",
+"t_metrics": "Көрсеткіштер",
+"t_campaigns": "Науқандар",
+"t_sales": "Сатылым",
+"t_forecast": "Болжам",
+"t_pixel": "Пиксель",
+"t_recon": "Салыстыру",
+"t_filters": "Кезең және сүзгілер",
+"t_faq": "Сұрақтар",
+"i_h": "Дашбордты телефонға орнатыңыз",
+"i_why": "Басты экранда Radar белгішесі пайда болады. Дашборд қарапайым қолданба сияқты бір басумен ашылады: толық экранда, мекенжай жолынсыз және чаттан сілтеме іздемей. Орнату бір минут алады.",
+"d_ios": "Құрылғыңызды анықтадық: iPhone. Қажетті қойынды таңдалды, оны төменнен ауыстыруға болады.",
+"d_and": "Құрылғыңызды анықтадық: Android. Қажетті қойынды таңдалды, оны төменнен ауыстыруға болады.",
+"d_app": "Сіз бетті мессенджердің немесе басқа қолданбаның ішінде ашып отырсыз. Мұнда белгішені қою мүмкін емес: алдымен бетті браузерде ашыңыз. Қажетті кеңес таңдалды.",
+"d_desk": "Сіз бетті компьютерде ашып отырсыз. Белгішені телефонда қояды: бұл бетті телефонда ашыңыз немесе өзіңізге сілтеме жіберіңіз.",
+"b_s26": "Safari, iOS 26 және одан жаңа",
+"b_s18": "Safari, iOS 17–18",
+"b_app": "Мессенджерден",
+"s26_intro": "iOS 26 және одан жаңа нұсқалы iPhone үшін. Мекенжай жолының жанында «Ещё» түймесі жоқ па? Көрші қойындыны ашыңыз.",
+"s26_1": "Дашбордты Safari-де ашыңыз.",
+"s26_2": "Мекенжай жолының оң жағындағы <b>«Ещё»<\/b> түймесін (үш нүкте) басыңыз.",
+"s26_3": "Мәзірде <b>«Поделиться»<\/b> тармағын басыңыз.",
+"s26_4": "Тізімді төмен айналдырып, <b>«На экран «Домой»»<\/b> тармағын басыңыз.",
+"s26_4n": "Тармақ «Добавить на экран «Домой»» деп те аталуы мүмкін. Тізімде жоқ па? Тізімнің соңына дейін айналдырыңыз, «Редактировать действия» түймесін басып, осы тармақты қосыңыз.",
+"s26_5": "<b>«Открыть как веб-приложение»<\/b> ауыстырып-қосқышын қосулы қалдырыңыз.",
+"s26_6": "Жоғарғы оң жақтағы <b>«Добавить»<\/b> түймесін басыңыз.",
+"s26_t1": "<b>Қысқаша жол:<\/b> мәзір шыққанша мекенжай жолын басып тұрыңыз. «Поделиться» тармағын таңдап, 4-қадамға өтіңіз.",
+"s26_t2": "<b>«Ещё» түймесі жоқ па?<\/b> Демек, Safari-де «Внизу» немесе «Вверху» қойынды көрінісі таңдалған («Настройки → Приложения → Safari → Вкладки»). Онда «Поделиться» белгісі (жоғары көрсеткісі бар шаршы) панельде тұр: оны басып, 4-қадамға өтіңіз.",
+"s26_ok": "Басты экранда Radar белгішесі пайда болса, орындалды. Оны басыңыз: дашборд толық экранда, Safari мекенжай жолынсыз ашылады.",
+"s18_intro": "iOS 17 және 18 нұсқалы iPhone үшін. «Поделиться» түймесі Safari-дің төменгі панелінде тұр.",
+"s18_1": "Дашбордты Safari-де ашыңыз.",
+"s18_2": "Төменгі панельдегі <b>«Поделиться»<\/b> түймесін (жоғары көрсеткісі бар шаршы) басыңыз.",
+"s18_3": "Тізімді төмен айналдырып, <b>«На экран «Домой»»<\/b> тармағын басыңыз.",
+"s18_3n": "Тармақ «Добавить на экран «Домой»» деп те аталуы мүмкін. Тізімде жоқ па? Тізімнің соңына дейін айналдырыңыз, «Редактировать действия» түймесін басып, осы тармақты қосыңыз.",
+"s18_4": "<b>«Открыть как веб-приложение»<\/b> ауыстырып-қосқышын көрсеңіз, оны қосулы қалдырыңыз.",
+"s18_5": "Жоғарғы оң жақтағы <b>«Добавить»<\/b> түймесін басыңыз.",
+"s18_ok": "Басты экранда Radar белгішесі пайда болса, орындалды. Оны басыңыз: дашборд қолданба сияқты ашылады.",
+"ch_intro": "Белгішені Safari арқылы қою сенімдірек: бет мекенжайын көшіріп, Safari-ді ашып, оның қойындыларындағы қадамдарды орындаңыз. iPhone-дағы Chrome-да да мүмкін, жолы мынадай.",
+"ch_1": "Дашбордты Chrome-да ашыңыз.",
+"ch_2": "Мекенжай жолының оң жағындағы <b>«Поделиться»<\/b> белгісін басыңыз.",
+"ch_3": "Тізімді төмен айналдырып, <b>«На экран «Домой»»<\/b> тармағын табыңыз. Chrome-да ол «Добавить на экран «Домой»» деп аталуы мүмкін.",
+"ch_4": "Жоғарғы оң жақтағы <b>«Добавить»<\/b> түймесін басыңыз.",
+"ch_t": "<b>Мұндай тармақ жоқ па?<\/b> Бетті Safari-де ашыңыз: мекенжайды көшіріп, Safari мекенжай жолына қойыңыз да, Safari қойындысындағы қадамдарды орындаңыз.",
+"ch_ok": "Басты экранда Radar белгішесі пайда болса, орындалды.",
+"ia_intro": "Telegram, Instagram немесе басқа қолданбаның ішіндегі терезе браузерге ұқсайды, бірақ «Домой» белгішесін мұнда қою мүмкін емес. Алдымен бетті Safari-де ашыңыз: бұл он секунд.",
+"ia_1": "Терезедегі мәзір түймесін басыңыз: <b>«•••»<\/b> немесе <b>«Поделиться»<\/b>. Әдетте ол жоғарғы оң жақта немесе төменде тұрады.",
+"ia_2": "<b>«Открыть в Safari»<\/b> тармағын таңдаңыз.",
+"ia_3": "Әрі қарай «Safari, iOS 26 және одан жаңа» немесе «Safari, iOS 17–18» қойындысы бойынша әрекет етіңіз.",
+"ia_t1": "<b>«Открыть в Safari» тармағы жоқ па?<\/b> Чаттағы сілтемені көшіріңіз, Safari-ді ашып, мекенжай жолына қойыңыз.",
+"ia_t2": "<b>Telegram:<\/b> сілтемелер әрдайым Safari-де ашылуы үшін «Настройки → Данные и память → Браузер» бөліміне кіріп, Safari-ді таңдаңыз.",
+"ia_t3": "<b>WhatsApp:<\/b> iPhone-да ол сілтемелерді әдетте бірден Safari-де ашады. Қолданбаның ішінде ашылса, жоғарыдағыдай әрекет етіңіз.",
+"ac_intro": "Android-тағы Chrome үшін. Белгіше қолданбалар тізімінде және басты экранда пайда болады, ал дашборд қолданба сияқты бөлек терезеде ашылады.",
+"ac_1": "Дашбордты Chrome-да ашыңыз.",
+"ac_2": "Мекенжай жолының оң жағындағы <b>«⋮»<\/b> («Ещё») белгісін басыңыз.",
+"ac_3": "<b>«Установить приложение»<\/b> тармағын таңдаңыз.",
+"ac_3n": "Chrome-дың сіздегі нұсқасында тармақ «Установить и создать ярлык» немесе «Добавить на главный экран» деп аталуы мүмкін. Солардың кез келгенін таңдаңыз.",
+"ac_4": "<b>«Установить»<\/b> түймесін басыңыз.",
+"ac_t": "<b>«Установить приложение» тармағы жоқ па?<\/b> Chrome-ды жаңартып, бетті қайта ашыңыз. Мессенджердің ішкі терезесінен орнатуға болмайды: бетті Chrome-да ашыңыз.",
+"ac_ok": "Басты экранда немесе қолданбалар тізімінде Radar белгішесі пайда болса, орындалды. Оны басыңыз: дашборд бөлек терезеде ашылады.",
+"sa_intro": "Samsung Internet үшін. Тармақ атаулары браузер нұсқасына байланысты: мағынасы жақынын іздеңіз.",
+"sa_1": "Дашбордты Samsung Internet-те ашыңыз.",
+"sa_2": "Төменгі оң жақтағы мәзір белгісін (үш жолақ) басыңыз.",
+"sa_3": "<b>«Добавить страницу в»<\/b> тармағын басыңыз.",
+"sa_4": "<b>«Главный экран»<\/b> тармағын таңдаңыз.",
+"sa_5": "<b>«Добавить»<\/b> түймесін басыңыз.",
+"sa_t": "<b>Мұндай тармақ табылмады ма?<\/b> Бетті Chrome-да ашып, Chrome қойындысындағы қадамдарды орындаңыз.",
+"sa_ok": "Басты экранда Radar белгішесі пайда болса, орындалды.",
+"aa_intro": "Telegram, Instagram немесе басқа қолданбаның ішіндегі терезе белгішені қоя алмайды. Алдымен бетті Chrome-да ашыңыз.",
+"aa_1": "Мессенджер терезесіндегі <b>«⋮»<\/b> белгісін басыңыз.",
+"aa_2": "<b>«Открыть в Chrome»<\/b> тармағын таңдаңыз. Кейбір қолданбаларда тармақ «Открыть в браузере» деп аталады.",
+"aa_3": "Әрі қарай Chrome қойындысы бойынша әрекет етіңіз.",
+"aa_t": "<b>Мұндай тармақ жоқ па?<\/b> Чаттағы сілтемені көшіріңіз, Chrome-ды ашып, мекенжай жолына қойыңыз.",
+"i_gen": "Түймелердің атаулары орыс тіліндегі телефон үшін берілген. Тіл басқа болса, белгісі бойынша іздеңіз. Орнатқаннан кейін дашборд кіру кодын қайта сұрауы мүмкін: сол кодты енгізіңіз.",
+"st_h": "Алғашқы кіру",
+"st_why": "Код, тіл және тақырып: осы үш баптаудан кейін дашборд сізге ыңғайлы болады.",
+"st_1": "Менеджер жіберген дашборд сілтемесін ашыңыз. Мекенжай былай көрінеді: <code>dash.example.kz/d/сіздің-жоба<\/code>",
+"st_2": "<b>Кіру кодын<\/b> енгізіп, <b>«Кіру»<\/b> түймесін басыңыз. Кодты менеджеріңіз жібереді. «Көрсету» түймесі енгізілген таңбаларды көрсетеді. Кіргеннен кейін дашборд сізді осы құрылғыда 30 күн есте сақтайды.",
+"st_3": "Тілді таңдаңыз: жоғарғы оң жақтағы баптаулар белгісін (екі жүгірткі) басып, одан кейін <b>«Русский»<\/b> немесе <b>«Қазақша»<\/b> таңдаңыз. Компьютерде тіл мен тақырып сол жақ мәзірде тұр.",
+"st_4": "Тақырыпты таңдаңыз: <b>«Ашық»<\/b>, <b>«Қараңғы»<\/b> немесе <b>«Телефондағыдай»<\/b>. Баптаулар сол жерде.",
+"st_5": "Турдан өтіңіз: бірінші кіргенде дашборд бес қысқа кеңес көрсетеді. Кейін оны қайта ашуға болады: баптауларда <b>«Дашбордты қалай пайдалану керек»<\/b>.",
+"m_set1": "<b>Тіл.<\/b> «Русский» немесе «Қазақша».",
+"m_set2": "<b>Дашбордты қалай пайдалану керек.<\/b> Бес қадамнан тұратын тур, оны қайта өтуге болады.",
+"m_set3": "<b>Білім орталығы.<\/b> Осы бет.",
+"m_set4": "<b>Телефонға орнату.<\/b> Беттің басындағы орнату нұсқаулығын ашады.",
+"m_set5": "<b>Тақырып.<\/b> Ашық, қараңғы немесе телефондағыдай.",
+"ov_h": "Шолу: бірінші экранда не бар",
+"ov_why": "Шолу бір сұраққа жауап береді: кезең ішінде жарнама өзін ақтады ма. Оны воронка сияқты жоғарыдан төмен оқыңыз: жұмсалған ақшадан түсімге дейін.",
+"ov_h1": "Беттің жоғарғы жағында не бар",
+"m_top1": "<b>Кезең.<\/b> «Бүгін», «Кеше», «7 күн», «30 күн», «Ағымдағы ай». Тізім бүйірге жылжиды. Бүкіл беттегі сандар бірден өзгереді.",
+"m_top2": "<b>Филиал.<\/b> Бірнеше филиалы бар салонда болады.",
+"m_top3": "<b>Валюта.<\/b> Теңге немесе доллар.",
+"m_top4": "<b>Сүзгілер.<\/b> Өз кезеңіңіз, науқан, дереккөз және «Жаңарту» түймесі.",
+"m_top5": "<b>Баптаулар.<\/b> Тіл, тақырып, осы Білім орталығы.",
+"ov_h2": "Жарнама воронкасы",
+"ov_p1": "Көк блок клиенттің жолын көрсетеді. Салонда: <b>Өтінімдер → Жазылды → Келді → Түсім<\/b>. CRM-і бар бизнесте: <b>Өтінімдер → Квалдар (қолайлы өтінімдер) → Сатылымдар → Түсім<\/b>. Қадамдар арасында пайыз тұрады: қандай үлесі келесі қадамға жетті.",
+"m_fun1": "<b>Бір сөйлеммен қорытынды.<\/b> Кезең ішінде жарнама қанша өтінім, жазылу және түсім әкелді, жарнаманың әр теңгесіне қанша түсім келеді.",
+"m_fun2": "<b>Шығын.<\/b> Жарнамаға қанша жұмсадыңыз.",
+"m_fun3": "<b>Қадамдар арасындағы пайыз.<\/b> Қандай үлесі келесі қадамға жетті. Ол әдеттегіден төмен болса, мәселені дәл осы жерден іздеңіз.",
+"m_fun4": "<b>Түсім.<\/b> Жарнамамен келген клиенттерден түскен ақша.",
+"m_fun5": "<b>Өтелім (ROMI).<\/b> Жарнаманың әр теңгесіне қанша теңге түсім келді. Бұл түсім, пайда емес: материалға, жалақыға және жалға кететін шығындарыңыз мұнда кірмейді.",
+"ov_h3": "CRM-і бар бизнес",
+"ov_p2": "Bitrix24 немесе amoCRM-де клиенттерін жүргізетіндерде блок дәл солай құрылған. Қадамдар CRM-нен алынады, сондықтан кезең атаулары басқаша болуы мүмкін.",
+"m_crm1": "<b>Бір сөйлеммен қорытынды.<\/b> Кезең ішіндегі өтінімдер, мәмілелер және түсім.",
+"m_crm2": "<b>Шығын.<\/b> Жарнамаға кеткен шығын.",
+"m_crm3": "<b>Өтінімдер.<\/b> Жарнама CRM-ге әкелген мәмілелер.",
+"m_crm4": "<b>Түсім.<\/b> Сатылымдар сомасы.",
+"m_crm5": "<b>Өтелім.<\/b> Сатылымдар жабылғанша мұнда сызықша тұрады: бұл шығын емес.",
+"ov_h4": "Воронканың астында",
+"ov_p3": "«Ұсыныстар» нені бірінші тексеру керек, не өзін ақтайды және кім әлі келмегенін айтады. «Апта қорытындысы» мен «Күн бойынша» графиктері істің күн сайын қалай жүріп жатқанын көрсетеді: сандарды көру үшін күнді басыңыз.",
+"cap_desk": "Компьютерде бәрі дәл солай, тек мәзір сол жақта",
+"m_desk1": "<b>Бөлімдер мәзірі.<\/b> Шолу, Науқандар, Сатылым, Креативтер, Болжам, Пиксель, Салыстыру.",
+"m_desk2": "<b>Кезең.<\/b> Телефондағы сол түймелер.",
+"m_desk3": "<b>Воронка және өтелім.<\/b>",
+"m_desk4": "<b>Тіл және тақырып.<\/b> Сол жақ мәзірде.",
+"m_desk5": "<b>Білім орталығы.<\/b> Мәзірдің төменгі жағындағы сілтеме.",
+"ov_nav": "<b>Телефонда<\/b> төменде бес тармақ бар: Шолу, Науқандар, Сатылым, Болжам және «Тағы». «Тағы» ішінде Креативтер, Пиксель және Салыстыру тұр.",
+"mx_h": "Әр сан нені білдіреді",
+"mx_why": "Салон мен CRM-і бар бизнес үшін сөздер басқа, өйткені клиент әртүрлі жолдан өтеді. Өз нұсқаңызды таңдаңыз.",
+"mx_t1": "Салон (Altegio)",
+"mx_t2": "CRM (Bitrix24, amoCRM)",
+"s_spend_n": "Шығын",
+"s_spend": "Кезең ішінде жарнамаға жұмсалған сома. Теңгемен немесе доллармен: ауыстырып-қосқыш кезеңнің жанында.",
+"w_oc": "Шолу, Науқандар",
+"s_req_n": "Өтінімдер",
+"s_req": "Жарнамадан басталған WhatsApp-тағы хат алмасулар. Бірінші хабарлама күні бойынша санаймыз, сол адамның қайта жазуы санды қоспайды.",
+"s_cpl_n": "Өтінім бағасы",
+"s_cpl": "Шығын ÷ Өтінімдер. Тек шығыны белгілі жарнама бойынша санаймыз.",
+"s_book_n": "Жазылды",
+"s_book": "Кезеңдегі өтінімдерден: Altegio-ға жазылғандар, кейін бас тартса да. Тұрақты клиенттің жазылуы жазылған күніне емес, оның алғашқы өтінім күніне жатады.",
+"s_br_n": "Жазылу %",
+"s_br": "Жазылды ÷ Өтінімдер.",
+"w_c": "Науқандар",
+"s_cpb_n": "Жазылу құны",
+"s_cpb": "Шығын ÷ Жазылды, шығыны белгілі жарнама бойынша.",
+"s_came_n": "Келді",
+"s_came": "Кезеңдегі өтінімдерден: сеансқа кемінде бір рет келгендер. Келу Altegio-да белгіленуі тиіс.",
+"s_sr_n": "Келу %",
+"s_sr": "Келді ÷ Жазылды.",
+"s_cpc_n": "Келген клиент құны",
+"s_cpc": "Шығын ÷ Келді, шығыны белгілі жарнама бойынша.",
+"s_st_n": "Келуін күтуде, Келмеді, Бас тартты",
+"s_st": "Келуін күтуде: жазылған, келуі Altegio-да әлі белгіленбеген. Келмеді: жазылды, бірақ келмеді. Бас тартты: жазылудан бас тартты, басқа жазылу жоқ.",
+"s_vis_n": "Келулер және Орташа чек",
+"s_vis": "Келулер: осы клиенттердің өтінімнен кейінгі барлық төленген келулері, қайталанғандарын қоса. Орташа чек = Түсім ÷ Келулер.",
+"w_col": "Науқандар, «Бағандар»",
+"s_rev_n": "Түсім",
+"s_rev": "Осы клиенттердің өтінімнен кейінгі барлық төленген келулерінің сомасы.",
+"s_roi_n": "Өтелім",
+"s_roi": "«Жарнаманың әр 1 ₸-ден N ₸ түсім», мұндағы N = Түсім ÷ Шығын. Кестелерде ол ROMI = (Түсім − Шығын) ÷ Шығын: +154% дегеніміз 1 ₸ 2,54 ₸ әкелді. Бұл түсім, пайда емес. Уақыт өте өседі, өйткені қайталанған келулер де түсімге кіреді. Жазылулар болмаса, «дерек жеткіліксіз» деп жазамыз.",
+"c_spend_n": "Шығын",
+"c_spend": "Кезең ішінде жарнамаға жұмсалған сома.",
+"c_req_n": "Өтінімдер",
+"c_req": "Кезең ішінде CRM-ге нақты түскен мәмілелер саны. Өтінім келген күні бойынша санаймыз. Бұл CRM-дегі факт, Facebook есептегіші емес.",
+"c_cpl_n": "Өтінім құны",
+"c_cpl": "Шығын ÷ шығыны белгілі жарнамадағы өтінімдер. Шығыны жоқ өтінімдер (қолжетімсіз кабинеттегі жарнама, «белгісіз», органика) бағаға кірмейді, әйтпесе баға бірнеше есе төмен болып шығады.",
+"c_qual_n": "Квалдар (қолайлы өтінімдер)",
+"c_qual": "Баптауларда таңдалған біліктілік кезеңіне және одан әрі воронкамен жеткен өтінімдер. Кемінде бір рет жетсе, ол квал, мәміле кейін бас тартумен жабылса да.",
+"c_qr_n": "Квал %",
+"c_qr": "Квалдар ÷ өңделген өтінімдер (квал + квал емес). «Жұмыста» тұрған өтінімдер есепке кірмейді: әлі алынбаған жаңа өтінім пайызды төмендетпеуі керек.",
+"c_nq_n": "Квал емес және Жұмыста",
+"c_nq": "Квал емес: өтінім өңделді, бірақ квалға жетпеді. Жұмыста: оған әлі баға берілмеген. Бас тарту себептерін «Шолу» бетіндегі «Бас тарту себептері» блогынан қараңыз.",
+"c_lr_n": "Сәтсіздік %",
+"c_lr": "Сәтсіз мәмілелер ÷ кезеңдегі барлық өтінімдер. Бөлімде барлық өтінімдер тұр, сондықтан сан 100% − квал %-ға тең емес.",
+"c_cpq_n": "Квал құны",
+"c_cpq": "Шығын ÷ шығыны белгілі жарнамадағы квалдар.",
+"c_sale_n": "Сатылымдар",
+"c_sale": "Сатылым кезеңіне жеткен мәмілелер. Bitrix24-те өтінім келген күні бойынша, amoCRM-де мәміле жабылған күні бойынша санаймыз.",
+"c_cps_n": "Сатылым құны",
+"c_cps": "Шығын ÷ шығыны белгілі жарнамадағы сатылымдар.",
+"c_rev_n": "Түсім",
+"c_rev": "Сатылымдар сомасы.",
+"c_roi_n": "Өтелім",
+"c_roi": "«Жарнаманың әр 1 ₸-ден N ₸ түсім», мұндағы N = Түсім ÷ Шығын. Сызықша сатылымдар әлі жабылмағанын білдіреді, «100% шығын» емес. Бұл түсім, пайда емес.",
+"c_all_n": "CRM-дегі мәмілелер",
+"c_all": "Кезеңдегі CRM-деріңіздегі барлық мәмілелер, тек жарнамадан емес. Сондықтан «Салыстыру» бетінде олар «Шолу»-дағы өтінімдерден көп.",
+"w_r": "Салыстыру",
+"c_stg_n": "Воронка кезеңдері",
+"c_stg": "CRM-деріңіздің кезеңдері бойынша бағандар. Сан мәміленің қазір қай кезеңде тұрғанын емес, қаншасы кезеңге жеткенін көрсетеді.",
+"ad_h": "Meta жарнамасы (бәріне ортақ)",
+"a_imp_n": "Көрсетілімдер, Басулар, CTR",
+"a_imp": "Көрсетілімдер: жарнама неше рет көрсетілді. Басулар: оны неше рет басты. CTR = Басулар ÷ Көрсетілімдер: жарнама қаншалықты қызықтырады.",
+"w_ads": "Науқандар, «Жарнама» көрінісі",
+"a_cpc_n": "CPC және CPM",
+"a_cpc": "CPC: басу құны = Шығын ÷ Басулар. CPM: 1000 көрсетілім құны = Шығын ÷ Көрсетілімдер × 1000.",
+"a_hook_n": "Hook және Көру тереңдігі",
+"a_hook": "Бейне үшін. Hook = Бейне ойнатулар ÷ Көрсетілімдер: қарай бастағандардың үлесі. Көру тереңдігі = соңына дейін қарағандар ÷ қарай бастағандар.",
+"mx_cmp": "<b>Сандар неге Meta жарнама кабинетімен сәйкес келмейді.<\/b> Meta өз әрекеттерін санайды: барлық хат алмасу мен өтінімдерді өз есептегішімен. Дашборд сіздің CRM-ге немесе Altegio-ға жеткенді санайды, әр адамды бір рет.",
+"cp_h": "Науқандар, топтар және жарнамалар",
+"cp_why": "Бет қандай жарнама өзін ақтап жатқанын, қайсысы нәтижесіз ақша жұмсап жатқанын көрсетеді.",
+"cp_p1": "Meta-дағы жарнама үш деңгейден тұрады: <b>науқан<\/b> мақсатты белгілейді, <b>топ<\/b> аудиторияны белгілейді, <b>жарнама<\/b> адам көретін нәрсе: мәтіні бар сурет немесе бейне. Сандар әр деңгейде есептеледі.",
+"m_cp1": "<b>Қорытындылар.<\/b> Ең жақсы өтелім, жазылусыз жұмсайтын науқан, ең қымбат өтінім. Картаны басыңыз: кестеде тек сол науқандар қалады. Барлығын қайтару үшін қайта басыңыз.",
+"m_cp2": "<b>Сұрыптау.<\/b> Шығын, өтелім және басқа сандар бойынша.",
+"m_cp3": "<b>Барлығы.<\/b> Тізімдегі барлық науқандар бойынша сома.",
+"m_cp4": "<b>Науқан.<\/b> Шығын, түсім, өтелім және клиент жолы қадамдар бойынша. Компьютерде атауын басыңыз: топтар мен жарнамалар ашылады.",
+"m_cp5": "<b>Карта.<\/b> Науқан туралы толық терезені ашады.",
+"cp_p2": "Кестенің үстінде көріністі ауыстыруға болады: <b>«Өтелім»<\/b> (ақша), <b>«Воронка»<\/b> (өтінім жолы қадамдар бойынша) және <b>«Жарнама»<\/b> (көрсетілімдер, басулар, CTR).",
+"cp_h2": "Науқан картасы",
+"m_cd1": "<b>Қорытынды.<\/b> «Науқан өзін ақтады» немесе «Науқан өзін ақтамады» және жарнамаға салынған әр теңгеден қанша қайтты.",
+"m_cd2": "<b>Ақша.<\/b> Шығын, түсім, ROMI.",
+"m_cd3": "<b>Науқан воронкасы.<\/b> Әр қадамға қанша адам жетті және әрқайсысы қанша тұрды.",
+"m_cd4": "<b>Жарнамалар.<\/b> Қандай жарнамалар нәтиже берді. Суретті басыңыз: алдын ала көрініс ашылады.",
+"cp_h3": "Креативтер",
+"cp_p3": "«Креативтер» беті (телефонда: «Тағы → Креативтер») суреттері мен бейнелері бар жарнамаларды жинайды. Оларды өтелім, шығын немесе өтінімдер саны бойынша реттеуге болады. Сонда қай сурет жақсы жұмыс істейтіні көрінеді. Миниатюраны басыңыз: жарнаманың алдын ала көрінісі ашылады.",
+"sl_h": "Сатылым: жауап жылдамдығы және хат алмасу сапасы",
+"sl_why": "Жарнама адамды хат алмасуға әкеледі, ал әрі қарай ақшаны менеджердің жауабы шешеді. Бұл бөлім қаншалықты тез және қаншалықты жақсы жауап беретінін көрсетеді.",
+"sl_h1": "Бірінші жауап жылдамдығы",
+"sl_p1": "Бірінші жауап неғұрлым тез болса, клиент соғұрлым жиі келуге жетеді. Дашборд хат алмасуларды жауап уақыты бойынша топтарға бөліп, әр топтың қандай үлесі нәтижеге жеткенін көрсетеді.",
+"m_sl1": "<b>Сағаттар.<\/b> «Жұмыс уақыты» түнді санамайды: жауап уақыты жұмыс күнінің басынан есептеледі. «Күнтізбелік» барлық 24 сағатты санайды.",
+"m_sl2": "<b>Бір сөйлеммен қорытынды.<\/b> 5 минутта жауап берсе, клиенттердің қандай үлесі келуге жетті және бір сағаттан кеш жауап берсе қандай үлесі жетті.",
+"m_sl3": "<b>«5 мин-қа дейін» тобы.<\/b> Оң жақта: жеткендер үлесі және топтағы хат алмасулар саны. Хат алмасуларды ашу үшін жолды басыңыз.",
+"m_sl4": "<b>«Жауапсыз».<\/b> Клиент жазды, менеджер жауап бермеді. «Дерек аз» дегеніміз топта қорытынды үшін хат алмасу өте аз.",
+"sl_p2": "Төменде: «Бірінші жауап жылдамдығы» (медиана, жауапсыздар үлесі және 15 минуттан мен бір сағаттан кеш жауаптар), «Назар аударуды қажет етеді» (клиент күтіп тұр немесе жауап алған жоқ) және «Жауап жоқ», «Клиент күтіп тұр», «Қайта хабарласу жоқ», «Нәтижесіз тоқтады» белгілері бар «Хат алмасу сапасы».",
+"sl_h2": "Нейрожелі бағалаған сапа",
+"sl_p3": "Нейрожелі хат алмасу мәтінін оқып, менеджердің жұмысын бағалайды. Телефон нөмірлері оған берілмейді. Баға бағдар ғана, үкім емес: хат алмасуды ашып, өзіңіз тексеріңіз.",
+"m_q1": "<b>Қамту.<\/b> «Бағаланды: N / M»: кезең ішінде нейрожелі қанша хат алмасуды талдап үлгерді.",
+"m_q2": "<b>Орташа балл.<\/b> Он ішінен.",
+"m_q3": "<b>Өлшемдер.<\/b> Әрқайсысы бойынша 0-ден 2-ге дейін балл: жоқ, ішінара, иә. Мысалы, «Мәні бойынша жауап», «Қажеттілікті анықтады», «Келесі қадамды ұсынды».",
+"m_q4": "<b>Неге жазылмады.<\/b> Жоғалтудың басты себептері: жауап жоқ, баға, уақыт және басқалар.",
+"sl_p4": "Әрі қарай «Менеджерлердің қателері» (тек анықтары: дөрекілік, қате ақпарат, орындалмаған уәде), «Күн қорытындысы бойынша кеңес» және «Ең нашар хат алмасулар»: талдауды солардан бастаған ыңғайлы.",
+"fc_h": "Болжам қалай есептелген",
+"fc_why": "Болжам ай соңына дейін қанша жазылу мен түсім болатынын айтады, егер қарқын өзгермесе. Санды формула сіздің деректеріңіз бойынша есептейді: оны адам да, нейрожелі де қоймайды.",
+"fc_f": "Болжам = факт + қарқын × қалған күндер",
+"fc_fs": "Кешеге дейінгі айдағы факт плюс қазіргі қарқынмен жиналып үлгеретіні.",
+"fc_1": "<b>Факт.<\/b> Айдың басынан кешегі күнге дейін қанша жазылу (CRM-і бар бизнесте: квал) жиналды.",
+"fc_2": "<b>Апта күндері бойынша қарқын.<\/b> Соңғы 4 аптада дүйсенбіде, сейсенбіде және т.б. орта есеппен қанша жазылу болады. Сенбі өз жүктемесімен сенбілер бойынша саналады. Деректер екі аптадан аз болса, күнделікті қарапайым орташаны аламыз.",
+"fc_3": "<b>Қалған күндер.<\/b> Бүгінді қоса, ай соңына дейін қанша күн.",
+"fc_4": "<b>Ауқым<\/b> жақшада күндердің өз әдеттегі деңгейінен қаншалықты ауытқығанын көрсетеді: неғұрлым қатты болса, ауқым соғұрлым кең. Төменгі шек фактіден төмен болмайды.",
+"fc_5": "<b>Түсім<\/b> = жазылулар болжамы × орташа чек. Орташа чек: фактінің түсімі ÷ фактідегі жазылулар.",
+"fc_ex": "<b>Мысал.<\/b> 30 жазылу жиналды. Ай соңына дейін 9 күн, оның екеуі сенбі, әрқайсысында 3 жазылу, қалған 7 күнде 1 жазылудан: 30 + 2 × 3 + 7 × 1 ≈ 43 жазылу.",
+"m_fc1": "<b>Күні.<\/b> Қай күнге дейін санаймыз: ағымдағы ай соңына дейін.",
+"m_fc2": "<b>Дәлдік.<\/b> «Дәлдігі төмен» фактіде 30-дан аз жазылу болғанда немесе қарқын 7 күннен аз уақытқа есептелгенде тұрады. Уақыт өте дәлдік өседі.",
+"m_fc3": "<b>Жазылулар мен түсім.<\/b> Сан, жақшадағы ауқым және жолақ: тұтас бөлігі факт, штрихтысы болжам.",
+"m_fc4": "<b>Негіз.<\/b> Қарқын қай күндерден алынды және деректер қай күннен бар.",
+"m_fc5": "<b>Болжам қалай есептелген.<\/b> Блокты ашыңыз, онда формуланың барлық сандары бар.",
+"fc_soon": "<b>Болжам қалай орындалды.<\/b> «Болжам қалай есептелген» блогында тексеру жолы бар: өткен айдың 15-інде формула қандай болжам берер еді және іс жүзінде қанша шықты. Жол дашбордта толық өткен ай болғанда пайда болады.",
+"px_h": "Пиксель: Meta-ға не кетеді",
+"px_why": "Дашборд қай клиенттердің жазылғанын және келгенін Meta-ға өзі хабарлайды. Сонда жарнама ұқсас адамдарды табуды үйренеді. Пикселді менеджеріңіз қосады.",
+"m_px1": "<b>Күй.<\/b> «Қосылды» немесе «Қосылмаған» және пиксель идентификаторының соңғы сандары.",
+"m_px1b": "<b>Санау ережесі.<\/b> Дашборд оқиғаларды жіберілген күні бойынша санайды: бір жазылу бір оқиға береді, тек жарнамалық хат алмасулардан келген жазылулар кетеді.",
+"m_px2": "<b>Оқиғалар.<\/b> Не және қашан жібереміз, кезең ішінде қанша жіберілді. Салонда: «Жазылу» және «Келу». CRM-і бар бизнесте: «Квал», «Сатылым» және воронка кезеңдері.",
+"m_px3": "<b>Не береміз.<\/b> Оқиғаның атауы мен уақыты, телефон шифрланған түрде (SHA-256), WhatsApp жарнамасындағы кликтің идентификаторы, оқиғаның идентификаторы және сатып алудағы сома мен валюта. Оқиғалар өзі кетеді, шамамен әр 10 минут сайын.",
+"px_h2": "Оқиғалар неге воронкаға тең емес",
+"px_p1": "Пикселдегі оқиғалар саны әдетте воронка сандарынан өзгеше. Бұл қате емес, сандардың ережелері әртүрлі:",
+"px_l1": "<b>Жіберу күні.<\/b> Воронка өтінім күні бойынша санайды, пиксель оқиға жіберілген күні бойынша. Адам 20 қазанда жазды, 22-сінде жазылды: воронкада ол 20 қазанда, ал «Жазылу» оқиғасы Meta-ға 22-сінде кетеді.",
+"px_l2": "<b>Бір жазылу, бір оқиға.<\/b> Сол жазылуды қайта жібермейміз, Meta оны екі рет санамауы үшін.",
+"px_l3": "<b>Тек жарнамалық хат алмасулар.<\/b> Meta-ға жарнамамен келген адамдар кетеді. Өздері жазған, хабарландыруды баспаған клиенттер пикселге түспейді.",
+"rc_h": "Салыстыру: қалған жазылулар қайдан",
+"rc_why": "Altegio-да немесе CRM-де жазылулар мен мәмілелер «Шолу»-дағы воронкадан көп. Салыстыру айырмашылық қайдан екенін көрсетеді: барлық жазылу жарнамадан келмейді.",
+"m_rc1": "<b>Барлығы.<\/b> Кезең ішінде Altegio-да қанша жазылу жасалды.",
+"m_rc2": "<b>Жолақ.<\/b> Сол жазылулар дереккөздер бойынша бөлінген. Әр жолдың өз түсі бар.",
+"m_rc3": "<b>Жаңа жарнамалық өтінімдерден.<\/b> Дәл осы жазылулар «Шолу»-дағы «Жазылды» санына кіреді.",
+"m_rc4": "<b>Қалған дереккөздер.<\/b> Бұрын жарнамадан келген клиенттер, жарнамасыз өздері жазғандар және WhatsApp-та хат алмасуы жоқ жазылулар.",
+"rc_crm": "<b>CRM-і бар бизнесте<\/b> бет «CRM-мен салыстыру» деп аталады. Онда кезеңдегі CRM-нің барлық мәмілелері, тек жарнамалық емес: «CRM-дегі мәмілелер», квалдар, сатылымдар және түсім, воронкалар бойынша бөлу және бас тарту себептері.",
+"fl_h": "Кезең, күнтізбе, филиал, валюта",
+"fl_why": "Сүзгілер бүкіл беттегі сандарды бірден өзгертеді. Сандарды салыстырар алдында кезең мен филиалды тексеріңіз.",
+"fl_1": "Жылдам кезең: <b>«Бүгін»<\/b>, <b>«Кеше»<\/b>, <b>«7 күн»<\/b>, <b>«30 күн»<\/b> немесе <b>«Ағымдағы ай»<\/b> түймесін басыңыз.",
+"fl_2": "Өз кезеңіңіз: <b>«Сүзгілер»<\/b> түймесін, одан кейін күн өрісін басыңыз.",
+"fl_3": "Күнтізбеде бірінші күнді, одан кейін соңғы күнді басыңыз.",
+"fl_4": "<b>«Қолдану»<\/b> түймесін басыңыз. Таңдауды болдырмау үшін <b>«Болдырмау»<\/b> түймесін басыңыз.",
+"m_fl1": "<b>Кезең.<\/b> Күндері бар өріс. Оны басыңыз, күнтізбе ашылады.",
+"m_fl2": "<b>Науқан.<\/b> Барлығын қалдырыңыз немесе қажеттілерін таңдаңыз.",
+"m_fl3": "<b>Дереккөз.<\/b> Барлығы, Facebook, TikTok, сайт немесе WhatsApp.",
+"m_fl4": "<b>Жаңарту.<\/b> Таңдалған сүзгілермен жарнамадан жаңа сандарды тартады, бір жарым минутқа дейін.",
+"fl_h2": "Филиал және валюта",
+"fl_p1": "<b>Филиал.<\/b> Бірнеше филиалы бар салонда таңдау болады. Өтінімдер мен шығын бәріне ортақ: WhatsApp біреу, ал филиал тек жазылғаннан кейін белгілі болады. Сондықтан филиал таңдалса, баға мен өтелім есептелмейді (сызықша тұрады), ал жазылулар, келулер және түсім осы филиал бойынша көрсетіледі.",
+"fl_p2": "<b>Валюта.<\/b> «₸ / $» ауыстырып-қосқышы бүкіл беттегі ақшаны қайта есептейді.",
+"fl_p3": "<b>Жаңарту.<\/b> Жарнамадан жаңа сандарды «Жаңарту» түймесі тартады: бір жарым минутқа дейін. Соңғы жүктеу уақыты кезеңнің жанында тұрады: «жаңартылды 14:26».",
+"fq_h": "Жиі қойылатын сұрақтар",
+"q1": "Неге Meta-дағы хат алмасулар саны «Өтінімдер» санынан көп?",
+"a1": "Meta хат алмасуларды өз есептегішімен санайды, ал сол адамның 7 күн ішіндегі қайта жазуы оған қайта түседі. Дашборд адамды бір рет, оның бірінші хабарламасы күні бойынша санайды.",
+"q2": "Неге өтелім сызықша немесе «дерек жеткіліксіз» деп көрсетеді?",
+"a2": "Есептеу үшін кемінде екі жазылу керек (CRM-і бар бизнесте: екі квал). CRM-і бар бизнесте сызықша сатылымдар жабылмағанын да білдіреді. Бұл шығын емес: ақша түскенде сан пайда болады.",
+"q3": "Неге өткен күндердегі сандар өсті?",
+"a3": "Жазылу өтінім күні бойынша саналады, адам жазылған күні бойынша емес. Адам 20-сында жазып, 23-інде жазылса, жазылу 20-сына қосылады. Жаңа күндер бірнеше күн бойы толығады.",
+"q4": "Неге науқандар бойынша сома жиынтыққа тең емес?",
+"a4": "Жиынтыққа науқан белгісі жоқ өтінімдер мен жарнамадан емес клиенттер кіреді, ал науқан жолдарында олар жоқ. Бағаны тек шығыны белгілі жарнама бойынша санаймыз.",
+"q5": "Деректер қаншалықты жиі жаңарады?",
+"a5": "Жарнамадан жаңа сандарды «Жаңарту» түймесі тартады: бір жарым минутқа дейін. Соңғы жүктеу уақыты кезеңнің жанында тұрады. Пиксель оқиғаларды Meta-ға өзі жібереді, шамамен әр 10 минут сайын.",
+"q6": "Сары «WhatsApp қосылмаған» жолағы нені білдіреді?",
+"a6": "Нөмір дашбордқа көрсетілген күні қосылды. Оған дейін хат алмасулар жоқ, сондықтан сол күндердегі деректер толық емес. «… бастап көрсету» сілтемесі кезеңді қосылған күннен бастап қояды.",
+"q7": "Белгішені орнатқаннан кейін дашборд қайтадан код сұрайды. Бұл қалыпты ма?",
+"a7": "Иә. Экрандағы белгіше кіруді браузерден бөлек сақтауы мүмкін. Сол кіру кодын енгізіңіз: оны менеджер жібереді.",
+"q8": "Сандар менің CRM немесе Altegio-мен сәйкес келмейді. Не істеу керек?",
+"a8": "Radar-тағы менеджеріңізге жазып, кезеңі бар скриншотты тіркеңіз. Алдымен «Салыстыру» бөлімін қараңыз: айырманың бір бөлігі жарнамадан емес жазылулармен түсіндіріледі.",
+"end": "Жауап таппадыңыз ба? Radar-тағы менеджеріңізге жазыңыз.",
+"a_logo": "Radar",
+"a_lang": "Тіл",
+"a_toc": "Бөлімдер",
+"a_dev": "Құрылғы",
+"a_br": "Браузер",
+"a_bar26": "Safari-дің төменгі панелі: мекенжай жолының оң жағында үш нүктесі бар түйме, оның айналасында сақина",
+"a_menu26": "Мәзір: «Поделиться» тармағы бөлектелген",
+"a_share": "«Поделиться» парағы: тізімнің төменгі жағында «На экран «Домой»» тармағы бөлектелген",
+"a_add": "Қосу терезесі: «Открыть как веб-приложение» ауыстырып-қосқышы қосулы, жоғарғы оң жақта «Добавить» түймесі",
+"a_hold": "Мекенжай жолын басып тұру мәзірді ашады: «Поделиться», «Скопировать», «Голосовой поиск»",
+"a_home": "Басты экран: Radar белгішесі және «Ваш проект» жазуы",
+"a_bar18": "Safari-дің төменгі панелі: ортасында «Поделиться» түймесі, оның айналасында сақина",
+"a_chios": "Chrome мекенжай жолы: оң жағында «Поделиться» белгісі, оның айналасында сақина",
+"a_appios": "Мессенджердің ішіндегі терезе: жоғарғы оң жақта үш нүктесі бар түйме, мәзірде «Открыть в Safari» тармағы бөлектелген",
+"a_chand": "Chrome: мекенжай жолының оң жағында үш тік нүкте, мәзірде «Установить приложение» тармағы бөлектелген",
+"a_inst": "Орнату терезесі: төменгі оң жақта «Установить» түймесі",
+"a_homeand": "Android экраны: Radar белгішесі және «Ваш проект» жазуы",
+"a_sam": "Samsung Internet: төменгі оң жақта мәзір белгісі, мәзірде «Добавить страницу в» және «Главный экран» бөлектелген",
+"a_appand": "Мессенджердің ішіндегі терезе: жоғарғы оң жақта үш тік нүкте, мәзірде «Открыть в Chrome» тармағы бөлектелген",
+"a_mxt": "Бизнес түрі",
+"a_up": "Жоғары",
+"alt_settings": "Телефондағы дашборд баптаулары терезесі: тіл, «Дашбордты қалай пайдалану керек», «Білім орталығы», «Телефонға орнату» тармақтары және тақырыпты таңдау, 1-ден 5-ке дейінгі цифрлармен белгіленген",
+"alt_top": "Телефондағы «Шолу» экранының жоғарғы бөлігі: кезең түймелері, филиал, валюта, «Сүзгілер» түймесі және баптаулар белгісі, 1-ден 5-ке дейінгі цифрлармен белгіленген",
+"alt_funnel": "Телефондағы «Жарнама воронкасы» блогы: бір сөйлеммен қорытынды, шығын, пайыздары бар воронка қадамдары, түсім және өтелім, 1-ден 5-ке дейінгі цифрлармен белгіленген",
+"alt_crm": "CRM-і бар бизнес үшін «Жарнама воронкасы» блогы: бір сөйлеммен қорытынды, шығын, өтінімдер, кезеңдер, түсім және өтелім, 1-ден 5-ке дейінгі цифрлармен белгіленген",
+"alt_desk": "Компьютердегі «Шолу» экраны: сол жақта мәзір, жоғарыда кезең, жарнама воронкасы және ұсыныстар, 1-ден 5-ке дейінгі цифрлармен белгіленген",
+"alt_camps": "Телефондағы «Науқандар» беті: қорытынды карталары, сұрыптау ауыстырғышы, «Барлығы» жолы және «Карта» түймесі бар науқан картасы, 1-ден 5-ке дейінгі цифрлармен белгіленген",
+"alt_card": "Телефондағы науқан картасы: өтелім туралы қорытынды, «Ақша», «Науқан воронкасы» және «Жарнамалар» блоктары, 1-ден 4-ке дейінгі цифрлармен белгіленген",
+"alt_speed": "Телефондағы «Сатылым» бөлімі: «Жұмыс уақыты» және «Күнтізбелік» ауыстырғышы, қорытынды сөйлем және жауап жылдамдығы топтары бар жолдар, 1-ден 4-ке дейінгі цифрлармен белгіленген",
+"alt_quality": "«Нейрожелі бағалаған хат алмасу сапасы» блогы: қанша хат алмасу бағаланды, он ішінен орташа балл, өлшемдер бойынша баллдар және себептер, 1-ден 4-ке дейінгі цифрлармен белгіленген",
+"alt_fc": "Телефондағы «Болжам» бөлімі: ай соңына дейінгі болжам, дәлдік белгісі, ауқымы бар жазылулар мен түсім, ашылған «Болжам қалай есептелген» блогы, 1-ден 5-ке дейінгі цифрлармен белгіленген",
+"alt_pixel": "«Пиксель» бөлімі: «Қосылды» күйі, санау ережесі, кезең ішінде жіберілген оқиғалар кестесі және Meta-ға не беретініміздің тізімі, 1-ден 4-ке дейінгі цифрлармен белгіленген",
+"alt_recon": "«Altegio-мен салыстыру» бөлімі: кезеңдегі жазылулар саны, түрлі-түсті жолақ және дереккөздері бар төрт жол, 1-ден 4-ке дейінгі цифрлармен белгіленген",
+"alt_filters": "Телефондағы «Сүзгілер» терезесі: күндері бар өріс, науқандар тізімі, дереккөзді таңдау және «Жаңарту» түймесі, 1-ден 4-ке дейінгі цифрлармен белгіленген"
+}</script>
+<script>
+(function(){
+  'use strict';
+  var KK = {};
+  try { KK = JSON.parse(document.getElementById('kk-dict').textContent) || {}; } catch(e){}
+  var ROOT = document.documentElement;
+  function $(s, r){ return (r || document).querySelector(s); }
+  function $$(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+
+  /* ── Язык: ?lang= → localStorage → ru ── */
+  var LANG = 'ru';
+  try {
+    var q = new URLSearchParams(location.search).get('lang');
+    var s = localStorage.getItem('lang');
+    LANG = (q === 'kk' || q === 'ru') ? q : (s === 'kk' ? 'kk' : 'ru');
+  } catch(e){}
+  var TITLE = { ru: 'Центр знаний · дашборд Radar', kk: 'Білім орталығы · Radar дашборды' };
+  function setLang(l, persist){
+    LANG = l;
+    ROOT.lang = l;
+    $$('[data-t]').forEach(function(el){
+      if (el.dataset.ru === undefined) el.dataset.ru = el.innerHTML;
+      var k = KK[el.dataset.t];
+      el.innerHTML = (l === 'kk' && k) ? k : el.dataset.ru;
+    });
+    [['alt','data-t-alt'],['aria-label','data-t-aria']].forEach(function(p){
+      $$('[' + p[1] + ']').forEach(function(el){
+        var ruAttr = 'data-ru-' + p[0];
+        if (!el.hasAttribute(ruAttr)) el.setAttribute(ruAttr, el.getAttribute(p[0]) || '');
+        var k = KK[el.getAttribute(p[1])];
+        el.setAttribute(p[0], (l === 'kk' && k) ? k : el.getAttribute(ruAttr));
+      });
+    });
+    // скриншоты: в kk берём кадры казахского интерфейса из /help/img/kk/ (те же имена файлов)
+    $$('.shot img').forEach(function(img){
+      var src = (img.getAttribute('src') || '').replace(/^(\/help\/img\/)(?:kk\/)?/, '$1' + (l === 'kk' ? 'kk/' : ''));
+      if (img.getAttribute('src') !== src) img.setAttribute('src', src);
+      if (img.dataset.ruHeight === undefined) img.dataset.ruHeight = img.getAttribute('height');
+      img.setAttribute('height', (l === 'kk' && img.dataset.kkHeight) ? img.dataset.kkHeight : img.dataset.ruHeight);
+    });
+    document.title = TITLE[l];
+    $$('.lang button').forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.lang === l)); });
+    if (persist) {
+      try { localStorage.setItem('lang', l); } catch(e){}
+      try { var u = new URL(location.href); u.searchParams.set('lang', l); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch(e){}
+    }
+  }
+  $$('.lang button').forEach(function(b){ b.addEventListener('click', function(){ setLang(b.dataset.lang, true); }); });
+
+  /* ── Вкладки (WAI-ARIA tabs: стрелки, Home, End) ── */
+  function initTabs(list){
+    var tabs = $$('[role="tab"]', list);
+    function select(t, focus){
+      tabs.forEach(function(x){
+        var on = x === t;
+        x.setAttribute('aria-selected', String(on));
+        x.tabIndex = on ? 0 : -1;
+        var p = document.getElementById(x.getAttribute('aria-controls'));
+        if (p) p.hidden = !on;
+      });
+      if (focus) t.focus();
+    }
+    tabs.forEach(function(t, i){
+      t.addEventListener('click', function(){ select(t); });
+      t.addEventListener('keydown', function(e){
+        var n = null;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') n = tabs[(i + 1) % tabs.length];
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') n = tabs[(i - 1 + tabs.length) % tabs.length];
+        else if (e.key === 'Home') n = tabs[0];
+        else if (e.key === 'End') n = tabs[tabs.length - 1];
+        if (n) { e.preventDefault(); select(n, true); }
+      });
+    });
+    list._select = select;
+    list._tabs = tabs;
+  }
+  ['tl-dev','tl-ios','tl-and','tl-mx'].forEach(function(id){ var l = document.getElementById(id); if (l) initTabs(l); });
+
+  /* ── Определяем устройство и браузер по userAgent и открываем нужную вкладку ── */
+  (function detect(){
+    var ua = navigator.userAgent || '';
+    var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var and = /Android/.test(ua);
+    var dev = document.getElementById('tl-dev');
+    function pick(listId, tabId){ var l = document.getElementById(listId); var t = document.getElementById(tabId); if (l && t) l._select(t); }
+    function show(id){ var el = document.getElementById(id); if (el) el.hidden = false; }
+    if (ios) {
+      pick('tl-dev', 'tab-ios');
+      var inApp = /Instagram|FBAN|FBAV|Telegram|Line\/|WhatsApp/i.test(ua) || (!/Safari\//.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua));
+      if (inApp) { pick('tl-ios', 'tab-ios-app'); show('d-app'); }
+      else if (/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua)) { pick('tl-ios', 'tab-ios-chrome'); show('d-ios'); }
+      else {
+        var v = /Version\/(\d+)/.exec(ua);
+        pick('tl-ios', v && +v[1] < 26 ? 'tab-ios-18' : 'tab-ios-26');
+        show('d-ios');
+      }
+    } else if (and) {
+      pick('tl-dev', 'tab-and');
+      var appA = /; wv\)|Instagram|FBAN|FBAV|Telegram|Line\//i.test(ua);
+      if (appA) { pick('tl-and', 'tab-and-app'); show('d-app'); }
+      else if (/SamsungBrowser/.test(ua)) { pick('tl-and', 'tab-and-sam'); show('d-and'); }
+      else { pick('tl-and', 'tab-and-chrome'); show('d-and'); }
+    } else if (dev && ua) {
+      show('d-desk');
+    }
+  })();
+
+  /* ── Оглавление: кнопка на телефоне, подсветка текущего раздела на компьютере ── */
+  var tocBtn = document.getElementById('tocBtn'), tocList = document.getElementById('tocList');
+  if (tocBtn && tocList) {
+    tocBtn.addEventListener('click', function(){
+      var open = tocBtn.getAttribute('aria-expanded') !== 'true';
+      tocBtn.setAttribute('aria-expanded', String(open));
+      tocList.classList.toggle('open', open);
+    });
+    $$('a', tocList).forEach(function(a){ a.addEventListener('click', function(){
+      tocBtn.setAttribute('aria-expanded', 'false'); tocList.classList.remove('open');
+    }); });
+  }
+  if ('IntersectionObserver' in window) {
+    var links = {};
+    $$('#tocList a').forEach(function(a){ links[a.getAttribute('href').slice(1)] = a; });
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if (!en.isIntersecting) return;
+        Object.keys(links).forEach(function(k){ links[k].removeAttribute('aria-current'); });
+        var a = links[en.target.id]; if (a) a.setAttribute('aria-current', 'true');
+      });
+    }, { rootMargin: '-15% 0px -70% 0px' });
+    $$('main .sec').forEach(function(s){ io.observe(s); });
+  }
+
+  /* ── «Вернуться в дашборд»: только если пришли из дашборда ── */
+  var back = document.getElementById('back');
+  try {
+    if (back && document.referrer) {
+      var r = new URL(document.referrer);
+      if (r.origin === location.origin && r.pathname.indexOf('/help') !== 0 && history.length > 1) back.hidden = false;
+    }
+  } catch(e){}
+  if (back) back.addEventListener('click', function(){ history.back(); });
+
+  /* ── «Наверх» ── */
+  var up = document.getElementById('up');
+  function onScroll(){ if (up) up.hidden = (window.scrollY || document.documentElement.scrollTop) < 700; }
+  window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  if (up) up.addEventListener('click', function(){ window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
+
+  setLang(LANG, false);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORBITA Ads Analytics — превью</title>
+<style>
+  :root{
+    --ink:#1d2523; --muted:#64706c; --border:#d8dfdc; --bg:#eef2f0;
+    --green:#137a5a; --green-soft:#e7f1ec; --red:#b63f4a; --red-soft:#f7e7e9;
+    --card:#ffffff; --yellow:#f2c94c;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased;font-size:14px}
+  header{background:var(--ink);color:#fff;padding:14px 0}
+  .hd{max-width:1880px;margin:0 auto;padding:0 20px;display:flex;align-items:center;gap:14px}
+  .logo{width:40px;height:40px;border-radius:10px;background:var(--green);display:grid;place-items:center;font-weight:800;font-size:17px;flex:0 0 auto}
+  .ht h1{font-size:18px;margin:0;font-weight:700}
+  .ht p{margin:2px 0 0;font-size:12px;color:#9fb0aa}
+  .pill{margin-left:auto;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:#dfeae6;font-size:12px;padding:6px 12px;border-radius:999px;font-weight:600}
+  .wrap{max-width:1880px;margin:0 auto;padding:18px 20px 50px}
+  .panel{background:#fff;border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:14px}
+  .filters{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+  .fld label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+  .fld input,.fld select{width:100%;padding:9px 10px;border:1px solid var(--border);border-radius:9px;font-size:13.5px;background:#fff;color:var(--ink)}
+  .btns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .btn{border:1px solid var(--border);background:#fff;color:var(--ink);padding:8px 16px;border-radius:9px;font-size:13.5px;cursor:pointer;font-weight:600}
+  .btn.primary{background:var(--green);border-color:var(--green);color:#fff}
+  .btn:hover{filter:brightness(.97)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+  .chip{border:1px solid var(--border);background:#fff;border-radius:8px;padding:7px 13px;font-size:13px;cursor:pointer}
+  .chip.active{background:var(--green-soft);border-color:var(--green);color:var(--green);font-weight:700}
+  .sub{font-size:12px;color:var(--muted);margin:0 0 8px}
+  .cards{display:grid;grid-template-columns:repeat(9,1fr);gap:10px;margin-bottom:14px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+  .card .lab{font-size:11.5px;color:var(--muted);margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card .val{font-size:19px;font-weight:800;letter-spacing:-.4px}
+  .pos{color:var(--green)} .neg{color:var(--red)}
+  .tbl-wrap{background:#fff;border:1px solid var(--border);border-radius:14px;overflow:auto}
+  table{width:100%;border-collapse:collapse;font-size:13px;min-width:1280px}
+  thead th{position:sticky;top:0;background:#f0f4f2;text-align:right;padding:11px 12px;font-size:11.5px;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border);white-space:nowrap;cursor:pointer;user-select:none}
+  thead th:first-child{text-align:left;cursor:default;min-width:300px}
+  thead th .ar{opacity:.4;font-size:10px}
+  tbody td{padding:10px 12px;text-align:right;border-bottom:1px solid #eef2f0;white-space:nowrap}
+  tbody td:first-child{text-align:left}
+  tbody tr:hover{background:#f8faf9}
+  .name{display:inline-flex;align-items:center;gap:7px}
+  .tog{width:16px;height:16px;display:inline-grid;place-items:center;border:1px solid var(--border);border-radius:4px;font-size:11px;color:var(--muted);cursor:pointer;background:#fff;flex:0 0 auto}
+  .tog.empty{visibility:hidden}
+  .lvl-c td:first-child{font-weight:700}
+  .lvl-a td:first-child{padding-left:28px;font-weight:600}
+  .lvl-d td:first-child{padding-left:52px;color:#3a443f}
+  .tag{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;margin-left:4px}
+  .t-camp{background:#eef1f0;color:#5b6660}.t-set{background:#eef1f0;color:#5b6660}
+  .t-wa{background:var(--green-soft);color:var(--green)}
+  .t-on{background:#e7f1ec;color:var(--green)}.t-off{background:#f1efe7;color:#9a8a3f}
+  .badge{display:inline-block;min-width:60px;text-align:center;padding:3px 8px;border-radius:8px;font-weight:800;font-size:12px}
+  .b-pos{background:var(--green-soft);color:var(--green)}.b-neg{background:var(--red-soft);color:var(--red)}
+  .foot{margin-top:14px;font-size:12px;color:var(--muted);text-align:center}
+  @media(max-width:1100px){.filters{grid-template-columns:repeat(2,1fr)}.cards{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hd">
+    <div class="logo">IQ</div>
+    <div class="ht"><h1>ORBITA Ads Analytics</h1><p>Сквозная аналитика рекламы · WhatsApp-воронка</p></div>
+    <div class="pill">Превью</div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="panel">
+    <div class="filters">
+      <div class="fld"><label>Дата с</label><input id="dFrom" type="text" value="16.05.2026"></div>
+      <div class="fld"><label>Дата по</label><input id="dTo" type="text" value="15.06.2026"></div>
+      <div class="fld"><label>Поиск</label><input id="q" type="text" placeholder="Campaign, AdSet или Ad"></div>
+      <div class="fld"><label>Мин. лидов FB</label><input id="minLeads" type="number" value="0"></div>
+      <div class="fld"><label>Мин. затрат ₸</label><input id="minSpend" type="number" value="0"></div>
+      <div class="fld"><label>Канал</label><select id="ch"><option value="all">Все</option><option value="wa" selected>Только WhatsApp</option></select></div>
+    </div>
+    <div class="btns">
+      <button class="btn primary" onclick="apply()">Применить</button>
+      <button class="btn" onclick="reset()">Сбросить</button>
+      <button class="btn" onclick="expandAll(true)">Раскрыть</button>
+      <button class="btn" onclick="expandAll(false)">Свернуть</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <p class="sub">Быстрые периоды</p>
+    <div class="chips" id="periods">
+      <span class="chip" data-p="today">Сегодня</span>
+      <span class="chip" data-p="yest">Вчера</span>
+      <span class="chip" data-p="7d">7 дней</span>
+      <span class="chip" data-p="month">Текущий месяц</span>
+      <span class="chip active" data-p="prev">Прошлый месяц</span>
+    </div>
+  </div>
+
+  <div class="cards" id="kpis"></div>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr id="head"></tr></thead>
+      <tbody id="body"></tbody>
+    </table>
+  </div>
+  <div class="foot">Превью дашборда · образец данных · период 16 мая – 15 июня 2026 · цена курса 49 900 ₸ · FB-траты в ₸ (курс ~470)</div>
+</div>
+
+<script>
+const COURSE = 49900;
+// Демо-данные на уровне объявлений (роллап в AdSet/Campaign считается в JS).
+const ADS = [
+  // kids_kaz_1
+  {c:'kids_kaz_1',s:'kids_lal_kz',a:'kids_video_01',on:1, spend:131800, imp:92000, clk:2310, fbl:215, conv:205, qual:66, sales:11},
+  {c:'kids_kaz_1',s:'kids_interest_kz',a:'kids_static_carousel',on:1, spend:107900, imp:76000, clk:1890, fbl:175, conv:167, qual:52, sales:8},
+  // d_ak_lm
+  {c:'d_ak_lm',s:'dak_lm_broad',a:'dak_lm_reels',on:1, spend:96550, imp:67000, clk:1700, fbl:146, conv:139, qual:42, sales:7},
+  {c:'d_ak_lm',s:'dak_lm_lal3',a:'dak_lm_story',on:1, spend:75000, imp:53000, clk:1350, fbl:115, conv:109, qual:32, sales:5},
+  // os_zhuma241
+  {c:'os_zhuma241',s:'zhuma_lal',a:'zhuma_promo_v1',on:1, spend:110400, imp:77000, clk:1900, fbl:154, conv:147, qual:44, sales:6},
+  {c:'os_zhuma241',s:'zhuma_retarget',a:'zhuma_promo_v2',on:1, spend:87000, imp:61000, clk:1500, fbl:122, conv:116, qual:35, sales:5},
+  // Karina_ak_new1_lal
+  {c:'Karina_ak_new1_lal',s:'karina_lal1',a:'karina_ugc_01',on:1, spend:76300, imp:53000, clk:1290, fbl:104, conv:99, qual:27, sales:4},
+  {c:'Karina_ak_new1_lal',s:'karina_lal2',a:'karina_static_02',on:1, spend:60000, imp:42000, clk:1010, fbl:81, conv:77, qual:22, sales:3},
+  // Storytell_static_simple
+  {c:'Storytell_static_simple',s:'story_broad',a:'story_static_a',on:1, spend:126600, imp:88000, clk:2070, fbl:124, conv:118, qual:31, sales:5},
+  {c:'Storytell_static_simple',s:'story_lal',a:'story_static_b',on:1, spend:99000, imp:70000, clk:1630, fbl:97, conv:92, qual:24, sales:3},
+  // d_ak_karina_new2
+  {c:'d_ak_karina_new2',s:'dak_kar_lal',a:'dak_kar_reels',on:1, spend:65500, imp:46000, clk:1090, fbl:78, conv:74, qual:17, sales:2},
+  {c:'d_ak_karina_new2',s:'dak_kar_int',a:'dak_kar_carousel',on:1, spend:52000, imp:36000, clk:860, fbl:61, conv:58, qual:14, sales:2},
+  // hr_teacher_wa_new3 (на паузе, в минусе)
+  {c:'hr_teacher_wa_new3',s:'hr_teacher_broad',a:'hr_teacher_v1',on:0, spend:86100, imp:60000, clk:1510, fbl:141, conv:134, qual:21, sales:2},
+  {c:'hr_teacher_wa_new3',s:'hr_teacher_lal',a:'hr_teacher_v2',on:0, spend:69000, imp:48000, clk:1190, fbl:111, conv:106, qual:17, sales:1},
+];
+
+const fmt = n => Math.round(n).toLocaleString('ru-RU');
+const COLS = [
+  {k:'spend', t:'Траты ₸'}, {k:'imp', t:'Показы'}, {k:'clk', t:'Клики'}, {k:'fbl', t:'Лиды FB'},
+  {k:'conv', t:'WA-разговоры'}, {k:'qual', t:'WA-квал'}, {k:'sales', t:'WA-продажи'},
+  {k:'rev', t:'WA-Продажи ₸'}, {k:'cpl', t:'CPL'}, {k:'cpql', t:'CPQL'}, {k:'cac', t:'CAC'}, {k:'romi', t:'ROMI'},
+];
+
+function agg(rows){
+  const o={spend:0,imp:0,clk:0,fbl:0,conv:0,qual:0,sales:0};
+  rows.forEach(r=>{for(const k in o) o[k]+=r[k];});
+  o.rev=o.sales*COURSE;
+  o.cpl=o.conv?o.spend/o.conv:0;
+  o.cpql=o.qual?o.spend/o.qual:0;
+  o.cac=o.sales?o.spend/o.sales:0;
+  o.romi=o.spend?((o.rev-o.spend)/o.spend)*100:0;
+  return o;
+}
+// Дерево: Campaign → AdSet → Ad
+function buildTree(ads){
+  const cm=new Map();
+  ads.forEach(r=>{
+    if(!cm.has(r.c)) cm.set(r.c,new Map());
+    const sm=cm.get(r.c);
+    if(!sm.has(r.s)) sm.set(r.s,[]);
+    sm.get(r.s).push(r);
+  });
+  const camps=[];
+  for(const [c,sm] of cm){
+    const sets=[];
+    for(const [s,arr] of sm){
+      sets.push({name:s, on:arr.some(x=>x.on), ads:arr.map(x=>({name:x.a,on:x.on,m:agg([x])})), m:agg(arr)});
+    }
+    camps.push({name:c, on:sets.some(x=>x.on), sets, m:agg(sets.flatMap(s=>s.ads.map(()=>0))? [] : []), raw:sm});
+  }
+  // campaign metrics = agg of all its ads
+  camps.forEach(cp=>{ cp.m=agg(ads.filter(r=>r.c===cp.name)); });
+  return camps;
+}
+
+let expanded=new Set();
+let sortKey='romi', sortDir=-1;
+const F={q:'',ch:'wa',minLeads:0,minSpend:0};
+
+function passFilters(camp){
+  if(F.minLeads && camp.m.fbl < F.minLeads) return false;
+  if(F.minSpend && camp.m.spend < F.minSpend) return false;
+  if(F.q){
+    const q=F.q.toLowerCase();
+    const hit = camp.name.toLowerCase().includes(q)
+      || camp.sets.some(s=>s.name.toLowerCase().includes(q)||s.ads.some(a=>a.name.toLowerCase().includes(q)));
+    if(!hit) return false;
+  }
+  return true;
+}
+
+function renderKPIs(t){
+  const cards=[
+    ['Траты FB', fmt(t.spend)+' ₸'], ['Показы', fmt(t.imp)], ['Клики', fmt(t.clk)], ['Лиды FB', fmt(t.fbl)],
+    ['WA-разговоры', fmt(t.conv)], ['WA-квал лиды', fmt(t.qual)], ['WA-продажи', fmt(t.sales)],
+    ['WA-Продажи ₸', '<span class="pos">'+fmt(t.rev)+'</span>'],
+    ['ROMI WA', '<span class="'+(t.romi>=0?'pos':'neg')+'">'+(t.romi>=0?'+':'')+t.romi.toFixed(0)+'%</span>'],
+  ];
+  document.getElementById('kpis').innerHTML = cards.map(c=>`<div class="card"><div class="lab">${c[0]}</div><div class="val">${c[1]}</div></div>`).join('');
+}
+function renderHead(){
+  document.getElementById('head').innerHTML =
+    `<th>Campaign / AdSet / Ad</th>` + COLS.map(c=>{
+      const ar = sortKey===c.k ? (sortDir<0?'▼':'▲') : '';
+      return `<th data-k="${c.k}">${c.t} <span class="ar">${ar}</span></th>`;
+    }).join('');
+  document.querySelectorAll('th[data-k]').forEach(th=>th.onclick=()=>{
+    const k=th.dataset.k; if(sortKey===k) sortDir*=-1; else {sortKey=k;sortDir=-1;} render();
+  });
+}
+function cell(m){
+  return COLS.map(c=>{
+    if(c.k==='romi'){
+      const cls=m.romi>=0?'b-pos':'b-neg';
+      return `<td><span class="badge ${cls}">${m.romi>=0?'+':''}${m.romi.toFixed(0)}%</span></td>`;
+    }
+    if(['cpl','cpql','cac'].includes(c.k)) return `<td>${m[c.k]?fmt(m[c.k]):'—'}</td>`;
+    return `<td>${fmt(m[c.k])}</td>`;
+  }).join('');
+}
+function stTag(on){ return on?'<span class="tag t-on">Вкл</span>':'<span class="tag t-off">Пауза</span>'; }
+
+function render(){
+  let camps = buildTree(ADS).filter(passFilters);
+  camps.sort((a,b)=> sortDir*( (a.m[sortKey]||0) - (b.m[sortKey]||0) ));
+  let html='';
+  camps.forEach(cp=>{
+    const open=expanded.has('c:'+cp.name);
+    html+=`<tr class="lvl-c"><td><span class="name"><span class="tog" onclick="tog('c:${cp.name}')">${open?'−':'+'}</span>`+
+      `<b>${cp.name}</b><span class="tag t-camp">Campaign</span><span class="tag t-wa">WA</span>${stTag(cp.on)}</span></td>${cell(cp.m)}</tr>`;
+    if(open){
+      cp.sets.slice().sort((a,b)=>sortDir*((a.m[sortKey]||0)-(b.m[sortKey]||0))).forEach(s=>{
+        const so=expanded.has('s:'+cp.name+':'+s.name);
+        html+=`<tr class="lvl-a"><td><span class="name"><span class="tog" onclick="tog('s:${cp.name}:${s.name}')">${so?'−':'+'}</span>`+
+          `${s.name}<span class="tag t-set">AdSet</span><span class="tag t-wa">WA</span>${stTag(s.on)}</span></td>${cell(s.m)}</tr>`;
+        if(so){
+          s.ads.forEach(ad=>{
+            html+=`<tr class="lvl-d"><td><span class="name"><span class="tog empty"></span>${ad.name}<span class="tag t-wa">WA</span>${stTag(ad.on)}</span></td>${cell(ad.m)}</tr>`;
+          });
+        }
+      });
+    }
+  });
+  if(!html) html=`<tr><td colspan="13" style="text-align:center;padding:30px;color:var(--muted)">Ничего не найдено</td></tr>`;
+  document.getElementById('body').innerHTML=html;
+  renderKPIs(agg(ADS.filter(r=>camps.some(c=>c.name===r.c))));
+  renderHead();
+}
+function tog(key){ if(expanded.has(key)) expanded.delete(key); else expanded.add(key); render(); }
+function expandAll(on){
+  expanded=new Set();
+  if(on){ buildTree(ADS).forEach(cp=>{ expanded.add('c:'+cp.name); cp.sets.forEach(s=>expanded.add('s:'+cp.name+':'+s.name)); }); }
+  render();
+}
+function apply(){
+  F.q=document.getElementById('q').value.trim();
+  F.ch=document.getElementById('ch').value;
+  F.minLeads=+document.getElementById('minLeads').value||0;
+  F.minSpend=+document.getElementById('minSpend').value||0;
+  render();
+}
+function reset(){
+  document.getElementById('q').value=''; document.getElementById('minLeads').value=0;
+  document.getElementById('minSpend').value=0; document.getElementById('ch').value='wa';
+  F.q='';F.minLeads=0;F.minSpend=0;F.ch='wa'; render();
+}
+document.querySelectorAll('#periods .chip').forEach(ch=>ch.onclick=()=>{
+  document.querySelectorAll('#periods .chip').forEach(x=>x.classList.remove('active'));
+  ch.classList.add('active');
+});
+render();
+</script>
+</body>
+</html>
